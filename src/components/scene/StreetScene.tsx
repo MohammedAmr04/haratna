@@ -8,8 +8,9 @@ import type { ComponentRef, ReactNode, RefObject } from "react";
 import * as THREE from "three";
 import type { OrnamentType } from "@/lib/scene/slots";
 import { fullCapacityOrnaments, sampleOrnaments, sceneSlots } from "@/lib/scene/slots";
+import type { PublicDecoration } from "@/lib/demo/public-street";
 
-type Props = { onOrnamentClick: () => void; onFallback: () => void; fullCapacity: boolean };
+type Props = { onOrnamentClick: (slotId: string) => void; onFallback: () => void; fullCapacity: boolean; ornaments?: PublicDecoration[] };
 
 class SceneErrorBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -181,8 +182,8 @@ function StreetPlatform() {
   </group>;
 }
 
-function StreetDecor({ onSelect, onPointer, fullCapacity }: { onSelect: (id: string) => void; onPointer: (event: ThreeEvent<PointerEvent>) => void; fullCapacity: boolean }) {
-  const ornaments = new Map((fullCapacity ? fullCapacityOrnaments : sampleOrnaments).map((item) => [item.slotId, item]));
+function StreetDecor({ onSelect, onPointer, fullCapacity, ornaments: ornamentsOverride }: { onSelect: (id: string) => void; onPointer: (event: ThreeEvent<PointerEvent>) => void; fullCapacity: boolean; ornaments?: PublicDecoration[] }) {
+  const ornaments = new Map((ornamentsOverride ?? (fullCapacity ? fullCapacityOrnaments : sampleOrnaments)).map((item) => [item.slotId, item]));
   return <group>
     <SoftRope from={[-2.86, 1.72, 0.5]} to={[2.86, 1.72, 0.5]} sag={0.19} />
     <SoftRope from={[-2.9, 1.55, 0.82]} to={[2.9, 1.55, 0.82]} sag={0.26} />
@@ -205,13 +206,13 @@ function StreetDecor({ onSelect, onPointer, fullCapacity }: { onSelect: (id: str
   </group>;
 }
 
-function Diorama({ onSelect, onPointer, fullCapacity }: { onSelect: (id: string) => void; onPointer: (event: ThreeEvent<PointerEvent>) => void; fullCapacity: boolean }) {
+function Diorama({ onSelect, onPointer, fullCapacity, ornaments }: { onSelect: (id: string) => void; onPointer: (event: ThreeEvent<PointerEvent>) => void; fullCapacity: boolean; ornaments?: PublicDecoration[] }) {
   return <group>
     <StreetPlatform />
     <EgyptianHouse position={[-1.55, 0, -0.7]} width={1.35} height={2.35} depth={1.08} color="#c18c65" variant={0} />
     <EgyptianHouse position={[0, 0, -0.96]} width={1.42} height={2.75} depth={1.08} color="#d4ac7b" variant={1} />
     <EgyptianHouse position={[1.55, 0, -0.71]} width={1.35} height={2.35} depth={1.08} color="#b97b5e" variant={2} />
-    <StreetDecor onSelect={onSelect} onPointer={onPointer} fullCapacity={fullCapacity} />
+    <StreetDecor onSelect={onSelect} onPointer={onPointer} fullCapacity={fullCapacity} ornaments={ornaments} />
     <mesh position={[0, 0.38, 0.25]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.54, 32]} /><meshStandardMaterial color="#bda080" roughness={1} /></mesh>
     <mesh position={[0, 0.405, 0.2]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.49, 0.52, 32]} /><meshStandardMaterial color="#94785f" roughness={1} /></mesh>
   </group>;
@@ -227,10 +228,10 @@ function SceneLighting() {
   </>;
 }
 
-function SceneContents({ onSelect, onPointer, fullCapacity, controls }: { onSelect: (id: string) => void; onPointer: (event: ThreeEvent<PointerEvent>) => void; fullCapacity: boolean; controls: RefObject<ComponentRef<typeof OrbitControls> | null> }) {
+function SceneContents({ onSelect, onPointer, fullCapacity, controls, ornaments }: { onSelect: (id: string) => void; onPointer: (event: ThreeEvent<PointerEvent>) => void; fullCapacity: boolean; controls: RefObject<ComponentRef<typeof OrbitControls> | null>; ornaments?: PublicDecoration[] }) {
   return <>
     <SceneLighting />
-    <Diorama onSelect={onSelect} onPointer={onPointer} fullCapacity={fullCapacity} />
+    <Diorama onSelect={onSelect} onPointer={onPointer} fullCapacity={fullCapacity} ornaments={ornaments} />
     <OrbitControls
       ref={controls}
       makeDefault enablePan={false} enableZoom={false} enableDamping dampingFactor={0.085}
@@ -240,7 +241,7 @@ function SceneContents({ onSelect, onPointer, fullCapacity, controls }: { onSele
   </>;
 }
 
-export function StreetScene({ onOrnamentClick, onFallback, fullCapacity }: Props) {
+export function StreetScene({ onOrnamentClick, onFallback, fullCapacity, ornaments }: Props) {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const dragged = useRef(false);
@@ -294,7 +295,7 @@ export function StreetScene({ onOrnamentClick, onFallback, fullCapacity }: Props
       <color attach="background" args={["#10182b"]} />
       <fog attach="fog" args={["#10182b", 11, 22]} />
       <Suspense fallback={<LoadingPoster />}>
-        <SceneContents onSelect={() => { if (!dragged.current) onOrnamentClick(); }} onPointer={handlePointer} fullCapacity={fullCapacity} controls={controls} />
+        <SceneContents onSelect={(slotId) => { if (!dragged.current) onOrnamentClick(slotId); }} onPointer={handlePointer} fullCapacity={fullCapacity} controls={controls} ornaments={ornaments} />
       </Suspense>
     </Canvas>
     <div className={`scene-stars ${hint ? "" : "scene-stars-faded"}`} aria-hidden="true">✦　 ·　　✧　 ·　　 ✧　·　 ✦</div>
