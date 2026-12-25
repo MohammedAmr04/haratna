@@ -8,33 +8,33 @@ export type GuestDecorationResult =
   | { valid: true; value: { message: string; senderName: string | undefined; isAnonymous: boolean } }
   | { valid: false; errors: Partial<Record<"message" | "senderName", string>> };
 
-export function validateStreetCreation(input: StreetCreationInput): StreetCreationResult {
+export function validateStreetCreation(input: StreetCreationInput, locale: Locale = "ar-EG"): StreetCreationResult {
   const ownerName = input.ownerName.trim();
   const email = input.email?.trim() ?? "";
   const errors: Partial<Record<"ownerName" | "email", string>> = {};
 
-  if (!ownerName) errors.ownerName = "اكتب اسمك الأول.";
-  else if (ownerName.length > 40) errors.ownerName = "الاسم لازم يكون ٤٠ حرف أو أقل.";
+  if (!ownerName) errors.ownerName = translate(locale, "اكتب اسمك الأول.", "Enter your name first.");
+  else if (ownerName.length > 40) errors.ownerName = translate(locale, "الاسم لازم يكون ٤٠ حرف أو أقل.", "Name must be 40 characters or fewer.");
 
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    errors.email = "اكتب بريدًا إلكترونيًا صحيحًا أو سيبه فاضي.";
+    errors.email = translate(locale, "اكتب بريدًا إلكترونيًا صحيحًا أو سيبه فاضي.", "Enter a valid email address or leave it blank.");
   }
 
   if (Object.keys(errors).length > 0) return { valid: false, errors };
   return { valid: true, value: { ownerName, email: email || undefined } };
 }
 
-export function validateGuestDecoration(input: GuestDecorationInput): GuestDecorationResult {
+export function validateGuestDecoration(input: GuestDecorationInput, locale: Locale = "ar-EG"): GuestDecorationResult {
   const message = input.message.trim();
   const senderName = input.isAnonymous ? undefined : input.senderName?.trim() ?? "";
   const errors: Partial<Record<"message" | "senderName", string>> = {};
 
-  if (!message) errors.message = "اكتب رسالتك الأول.";
-  else if (message.length > 500) errors.message = "الرسالة بحد أقصى ٥٠٠ حرف.";
+  if (!message) errors.message = translate(locale, "اكتب رسالتك الأول.", "Write your message first.");
+  else if (message.length > 500) errors.message = translate(locale, "الرسالة بحد أقصى ٥٠٠ حرف.", "Message must be 500 characters or fewer.");
 
   if (!input.isAnonymous) {
-    if (!senderName) errors.senderName = "اكتب اسمك أو اختار الإرسال كمجهول.";
-    else if (senderName.length > 40) errors.senderName = "الاسم لازم يكون ٤٠ حرف أو أقل.";
+    if (!senderName) errors.senderName = translate(locale, "اكتب اسمك أو اختار الإرسال كمجهول.", "Enter your name or send anonymously.");
+    else if (senderName.length > 40) errors.senderName = translate(locale, "الاسم لازم يكون ٤٠ حرف أو أقل.", "Name must be 40 characters or fewer.");
   }
 
   if (Object.keys(errors).length > 0) return { valid: false, errors };
@@ -45,13 +45,14 @@ export function normalizeAccessCode(code: string): string {
   return code.replace(/\s+/g, "").toUpperCase();
 }
 
-export function validateRecoveryEmail(input: string):
+export function validateRecoveryEmail(input: string, locale: Locale = "ar-EG"):
   | { valid: true; email: string }
   | { valid: false; error: string } {
   const email = input.trim();
-  if (!email) return { valid: false, error: "اكتب البريد الإلكتروني المرتبط بحارتك." };
+  if (!email) return { valid: false, error: translate(locale, "اكتب البريد الإلكتروني المرتبط بحارتك.", "Enter the email address linked to your street.") };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return { valid: false, error: "اكتب بريدًا إلكترونيًا صحيحًا." };
+    return { valid: false, error: translate(locale, "اكتب بريدًا إلكترونيًا صحيحًا.", "Enter a valid email address.") };
   }
   return { valid: true, email };
 }
+import { translate, type Locale } from "./i18n";

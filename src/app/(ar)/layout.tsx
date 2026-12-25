@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { AnalyticsConsent } from "@/components/product/AnalyticsConsent";
-import "./globals.css";
+import { PublicOriginProvider } from "@/components/product/PublicOriginProvider";
+import { siteOrigin } from "@/lib/seo/metadata";
+import "../globals.css";
 
 export const metadata: Metadata = {
-  title: "حارتنا — رمضان بيحلى بناسه",
-  description: "حارة مصرية صغيرة بتتزين بزينة أصحابها ورسائلهم.",
+  metadataBase: new URL(siteOrigin()),
 };
 
 export const viewport: Viewport = {
@@ -16,7 +17,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="ar" dir="rtl">
-      <body>{children}<AnalyticsConsent /></body>
+      <body><PublicOriginProvider origin={siteOrigin()}>{children}<AnalyticsConsent /></PublicOriginProvider></body>
     </html>
   );
 }

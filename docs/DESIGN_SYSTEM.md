@@ -37,6 +37,7 @@ Same scene, owner-only status and actions: share, message list, access/recovery 
 Single code field, clear private nature, paste allowed, email recovery link. Neutral recovery confirmation; no email enumeration.
 
 ## Behavior & accessibility
+- Arabic uses `ar-EG` and RTL; English uses `en` and LTR. Translate every visible state and accessible label. Preserve entered names/messages with automatic text direction. The header language switch keeps the current page and public street; warn before discarding an unsent draft or one-time code.
 - Mobile 320–430px first; tablet/desktop use larger canvas and centered constrained panels. Keep scene aspect/height reserved, avoid layout shifts.
 - All functions keyboard-operable; focus restore after dialog, escape to dismiss, visible focus, labels and status announcements. Canvas not sole interface: equivalent list.
 - Drag must not open a message; separate click/tap by movement threshold. Provide reset and labeled rotate controls.

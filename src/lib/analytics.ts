@@ -30,6 +30,12 @@ const allowedProperties: Record<AnalyticsEvent["name"], string[]> = {
 const allowedDecorationTypes = new Set<OrnamentType>(["lantern", "crescent", "star", "bunting", "heart", "drum"]);
 const allowedDecorationColors = new Set<AnalyticsDecorationColor>(["gold", "terracotta", "emerald", "cream", "blue"]);
 
+export function isSensitiveAnalyticsRoute(pathname: string): boolean {
+  return ["/access", "/recover", "/recover/verify", "/my-street"].some((route) =>
+    [route, `/en${route}`].some((path) => pathname === path || pathname.startsWith(`${path}/`)),
+  );
+}
+
 export function hasAnalyticsConsent() {
   try {
     return typeof window !== "undefined" && window.localStorage.getItem(analyticsConsentStorageKey) === "granted";
@@ -50,7 +56,8 @@ export function setAnalyticsConsent(granted: boolean) {
 
 export function track(event: AnalyticsEvent) {
   try {
-    if (!projectToken || !apiHost || !hasAnalyticsConsent() || typeof window === "undefined") return;
+    if (!projectToken || !apiHost || !hasAnalyticsConsent() || typeof window === "undefined" ||
+      isSensitiveAnalyticsRoute(window.location.pathname)) return;
 
     let distinctId = window.sessionStorage.getItem(distinctIdKey);
     if (!distinctId) {
