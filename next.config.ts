@@ -17,6 +17,24 @@ const contentSecurityPolicy = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  async rewrites() {
+    const apiOrigin = process.env.HARATNA_API_ORIGIN?.replace(/\/$/, "");
+    if (!apiOrigin) return [];
+
+    const apiUrl = new URL(apiOrigin);
+    if (process.env.NODE_ENV === "production" && apiUrl.protocol !== "https:") {
+      throw new Error("HARATNA_API_ORIGIN must use HTTPS in production.");
+    }
+
+    return {
+      beforeFiles: [
+        { source: "/api", destination: `${apiOrigin}/api` },
+        { source: "/api/:path*", destination: `${apiOrigin}/api/:path*` },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   async headers() {
     return [
       {

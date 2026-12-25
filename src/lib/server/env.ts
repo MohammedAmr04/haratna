@@ -9,6 +9,7 @@ const serverEnvSchema = z.object({
   SESSION_TOKEN_PEPPER: z.string().min(32),
   RATE_LIMIT_PEPPER: z.string().min(32),
   APP_ORIGIN: optionalValue.pipe(z.string().url().optional()),
+  HARATNA_API_ORIGIN: optionalValue.pipe(z.string().url().optional()),
   EMAIL_FROM: optionalValue.pipe(z.string().refine((value) => {
     const address = value.match(/<([^<>]+)>$/)?.[1] ?? value;
     return z.string().email().safeParse(address).success;

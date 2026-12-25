@@ -3,20 +3,20 @@
 ## Stack
 | Layer | Choice |
 |---|---|
-| Web/server | Next.js App Router + TypeScript |
+| Web/server | Next.js App Router + TypeScript on Vercel; the same app's API routes run on the Hostinger VPS |
 | Styles/UI | Tailwind CSS; Motion only where useful; Zod validation |
 | 3D | Three.js, React Three Fiber, Drei |
 | Data | PostgreSQL + Prisma; separate local database on the Hostinger VPS |
 | Access | Custom code sessions + email verification/recovery; Resend |
 | Client state | React state first; Zustand only with demonstrated need |
 | Tests | Vitest, Playwright, lint/typecheck/build |
-| Hosting | Hostinger VPS; separate systemd service for Haratna |
+| Hosting | Vercel for the web app; a separate Hostinger VPS systemd service for Haratna API and PostgreSQL |
 | Analytics/errors | PostHog and Sentry optional P1; scrub PII |
 
 No separate Express/Nest API, microservices, realtime sockets, Redux or heavy game engine initially. Pin compatible stable versions only when implementing; validate runtime/library compatibility against official docs. This is a specification, not a deployed stack.
 
 ## Boundaries
-Browser → server-rendered shell / client scene → typed API route → validation/authorization → service → repository/Prisma → Postgres. Email provider only called from server. Public scene DTO has safe metadata; owner service checks session and database UTC unlock before private projection. Public and owner cache policies separate; owner and credentials no-store. Client never accesses DB/secret directly.
+Browser → Vercel-rendered shell / client scene → same-origin `/api/*` rewrite over HTTPS → typed API route on Hostinger → validation/authorization → service → repository/Prisma → Postgres bound to localhost. Server-rendered public and owner pages call the VPS API; the Vercel runtime does not connect to PostgreSQL. Email provider only called from the VPS API. Public scene DTO has safe metadata; owner service checks session and database UTC unlock before private projection. Public and owner cache policies separate; owner and credentials no-store. Client never accesses DB/secret directly.
 Slot registry is shared pure data; allocation and type/color allowed lists validated server-side, never trust client position. No network fetches inside render loop.
 
 ## Suggested repository
@@ -40,7 +40,7 @@ tests/{unit,integration,e2e}/
 Separate server-only modules from shared types; no secret imports in client components. Server components for shell/metadata; client-only dynamically loaded WebGL scene.
 
 ## Configuration / operations
-Provide .env.example with placeholders, never values: DATABASE_URL, SESSION_TOKEN_PEPPER (if using keyed hash), ACCESS_CODE_PEPPER, EMAIL_FROM, RESEND_API_KEY, APP_ORIGIN, RAMADAN_UNLOCK_AT (nullable/pending); optional analytics/error DSNs. Durable rate limit backend or DB table; configurable thresholds. Validate settings at startup and redact secrets. For staging, run Haratna as its own systemd service and use a dedicated PostgreSQL database and role on the Hostinger VPS. Keep PostgreSQL bound to localhost and do not expose port 5432. Apply CPU and memory limits to the new app and database services. Do not change Toldio files, services, PM2 processes or existing Nginx site configurations. Add a separate Nginx site and HTTPS only after selecting a Haratna hostname. Run migrations in a controlled release step, and plan backups and restore rehearsal before production. No production deploy until approved.
+Provide .env.example with placeholders, never values: DATABASE_URL, SESSION_TOKEN_PEPPER (if using keyed hash), ACCESS_CODE_PEPPER, EMAIL_FROM, RESEND_API_KEY, APP_ORIGIN, HARATNA_API_ORIGIN, RAMADAN_UNLOCK_AT (nullable/pending); optional analytics/error DSNs. Durable rate limit backend or DB table; configurable thresholds. Validate settings at startup and redact secrets. For staging, run Haratna API as its own systemd service and use a dedicated PostgreSQL database and role on the Hostinger VPS. Keep PostgreSQL bound to localhost and do not expose port 5432. Apply CPU and memory limits to the new app and database services. Do not change Toldio files, services, PM2 processes or existing Nginx site configurations. Expose only Haratna `/api/*` through a separate Nginx site with HTTPS. Run migrations in a controlled release step, and plan backups and restore rehearsal before production.
 
 ## Failure and consistency
 Transactions for create/access-code rotation and decoration allocation. Idempotency for create/decoration submissions; retry transient slot conflicts boundedly. Public view refetch after submission; no realtime required. Structured error codes + safe UI copy; logs only request ID, operation and non-sensitive status. Do not cache auth or message DTOs.

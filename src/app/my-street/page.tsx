@@ -2,8 +2,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { OwnerDashboard } from "@/components/product/OwnerDashboard";
-import { resolveSession } from "@/lib/server/auth-service";
-import { getOwnerStreetSummary } from "@/lib/server/street-service";
+import { backendApiUrl } from "@/lib/server/backend-api";
 import { sessionCookieName } from "@/lib/server/http";
 
 export const dynamic = "force-dynamic";
@@ -14,30 +13,39 @@ export default async function OwnerStreetPage() {
   const token = cookieStore.get(sessionCookieName())?.value;
   if (!token) redirect("/access");
 
-  let session;
-  let sessionUnavailable = false;
+  let response: Response;
   try {
-    session = await resolveSession(token);
+    response = await fetch(backendApiUrl("/api/me/street"), {
+      headers: { cookie: `${sessionCookieName()}=${encodeURIComponent(token)}` },
+      cache: "no-store",
+    });
   } catch {
-    sessionUnavailable = true;
+    return <UnavailableOwnerPage />;
   }
-  if (sessionUnavailable) return <UnavailableOwnerPage />;
-  if (!session) redirect("/access");
+  if (response.status === 401) redirect("/access");
+  if (!response.ok) return <UnavailableOwnerPage />;
 
-  let summary;
-  let summaryUnavailable = false;
+  let summary: {
+    ownerName: string;
+    publicSlug: string;
+    decorationCount: number;
+    isUnlocked: boolean;
+    unlockAt: string | null;
+    hasEmail: boolean;
+    emailVerified: boolean;
+  };
   try {
-    summary = await getOwnerStreetSummary(session.streetId);
+    const result = await response.json() as { data: typeof summary };
+    summary = result.data;
   } catch {
-    summaryUnavailable = true;
+    return <UnavailableOwnerPage />;
   }
-  if (summaryUnavailable || !summary) return <UnavailableOwnerPage />;
   return <OwnerDashboard
     ownerName={summary.ownerName}
     publicSlug={summary.publicSlug}
     decorationCount={summary.decorationCount}
     isUnlocked={summary.isUnlocked}
-    unlockAt={summary.unlockAt?.toISOString() ?? null}
+    unlockAt={summary.unlockAt}
     hasEmail={summary.hasEmail}
     emailVerified={summary.emailVerified}
   />;

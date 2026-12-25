@@ -11,3 +11,4 @@ coverage/
 .local-test-postgres.log
 src/generated/prisma/
 config.bat
+.vercel
