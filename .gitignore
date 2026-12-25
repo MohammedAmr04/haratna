@@ -10,3 +10,4 @@ coverage/
 .local-test-pgdata/
 .local-test-postgres.log
 src/generated/prisma/
+config.bat
