@@ -34,3 +34,25 @@ test("guest placements allocate stable slots atomically, replay idempotently, an
   assert.equal(JSON.stringify(publicStreet).includes("رسالة خاصة"), false);
   assert.equal(JSON.stringify(publicStreet).includes("senderName"), false);
 });
+
+test("decoration submissions are durably limited by guest IP and street", {
+  skip: !process.env.DATABASE_URL || !process.env.ACCESS_CODE_PEPPER || !process.env.SESSION_TOKEN_PEPPER || !process.env.RATE_LIMIT_PEPPER,
+}, async () => {
+  const [auth, decoration] = await Promise.all([
+    import("../../src/lib/server/auth-service"),
+    import("../../src/lib/server/decoration-service"),
+  ]);
+  const marker = randomUUID();
+  const created = await auth.createStreet({ ownerName: `حارة حدود ${marker.slice(0, 6)}` }, { clientIp: `limit-create-${marker}`, origin: "http://localhost:3000", idempotencyKey: `limit-create-${marker}` });
+  assert.equal(created.kind, "created");
+  if (created.kind !== "created") return;
+  const guestIp = `limited-guest-${marker}`;
+  for (let index = 0; index < 10; index += 1) {
+    const result = await decoration.submitDecoration(created.publicSlug, { type: "star", color: "gold", isAnonymous: true, message: `رسالة ${index}` }, { clientIp: guestIp, idempotencyKey: `limit-decoration-${marker}-${index}` });
+    assert.equal(result.kind, "created");
+  }
+  await assert.rejects(
+    decoration.submitDecoration(created.publicSlug, { type: "star", color: "gold", isAnonymous: true, message: "المحاولة الحادية عشر" }, { clientIp: guestIp, idempotencyKey: `limit-decoration-${marker}-blocked` }),
+    decoration.DecorationRateLimitError,
+  );
+});

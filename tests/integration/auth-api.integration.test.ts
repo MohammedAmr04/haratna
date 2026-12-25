@@ -26,6 +26,8 @@ test("auth routes set server-only sessions and return a private-free public proj
     body: JSON.stringify({ ownerName }),
   }));
   assert.equal(createResponse.status, 201);
+  assert.equal(createResponse.headers.get("Cache-Control"), "private, no-store, max-age=0");
+  assert.equal(createResponse.headers.get("Referrer-Policy"), "no-referrer");
   const created = await createResponse.json() as { data: { publicSlug: string; accessCode: string } };
   const createCookie = createResponse.headers.get("set-cookie");
   assert.ok(createCookie?.includes("HttpOnly"));
@@ -44,6 +46,7 @@ test("auth routes set server-only sessions and return a private-free public proj
 
   const publicResponse = await publicRoute.GET(new Request(`http://localhost:3000/api/streets/${created.data.publicSlug}`), { params: Promise.resolve({ slug: created.data.publicSlug }) });
   assert.equal(publicResponse.status, 200);
+  assert.equal(publicResponse.headers.get("Cache-Control"), "private, no-store, max-age=0");
   const publicBody = await publicResponse.text();
   assert.ok(publicBody.includes(ownerName));
   assert.ok(!publicBody.includes(created.data.accessCode));

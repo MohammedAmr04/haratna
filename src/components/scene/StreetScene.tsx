@@ -1,6 +1,6 @@
 "use client";
 
-import { Canvas } from "@react-three/fiber";
+import { Canvas, useThree } from "@react-three/fiber";
 import type { ThreeEvent } from "@react-three/fiber";
 import { Html, OrbitControls } from "@react-three/drei";
 import { Component, Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -30,6 +30,19 @@ class SceneErrorBoundary extends Component<{ onError: () => void; children: Reac
 
 function LoadingPoster() {
   return <Html center><span className="canvas-loading">بنوّر الحارة…</span></Html>;
+}
+
+function ContextLossHandler({ onFallback }: { onFallback: () => void }) {
+  const gl = useThree((state) => state.gl);
+  useEffect(() => {
+    const handleContextLoss = (event: Event) => {
+      event.preventDefault();
+      onFallback();
+    };
+    gl.domElement.addEventListener("webglcontextlost", handleContextLoss);
+    return () => gl.domElement.removeEventListener("webglcontextlost", handleContextLoss);
+  }, [gl, onFallback]);
+  return null;
 }
 
 function SoftRope({ from, to, sag = 0.24, color = "#5c4434" }: { from: [number, number, number]; to: [number, number, number]; sag?: number; color?: string }) {
@@ -294,6 +307,7 @@ export function StreetScene({ onOrnamentClick, onFallback, fullCapacity, ornamen
     >
       <color attach="background" args={["#10182b"]} />
       <fog attach="fog" args={["#10182b", 11, 22]} />
+      <ContextLossHandler onFallback={onFallback} />
       <Suspense fallback={<LoadingPoster />}>
         <SceneContents onSelect={(slotId) => { if (!dragged.current) onOrnamentClick(slotId); }} onPointer={handlePointer} fullCapacity={fullCapacity} controls={controls} ornaments={ornaments} />
       </Suspense>

@@ -53,20 +53,6 @@ export default function SceneExperience({
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const checkFrame = window.requestAnimationFrame(() => {
-      try {
-        const canvas = document.createElement("canvas");
-        const context = canvas.getContext("webgl2") || canvas.getContext("webgl");
-        setWebglAvailable(Boolean(context));
-        context?.getExtension("WEBGL_lose_context")?.loseContext();
-      } catch {
-        setWebglAvailable(false);
-      }
-    });
-    return () => window.cancelAnimationFrame(checkFrame);
-  }, [retryKey]);
-
-  useEffect(() => {
     if (!messageOpen) return;
     closeRef.current?.focus();
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -126,7 +112,7 @@ export default function SceneExperience({
           {webglAvailable === false ? (
             <div className="fallback-wrap">
               <ScenePoster label="" />
-              <div className="fallback-message"><span className="fallback-glyph">☾</span><strong>الحارة مستنياك</strong><span>المتصفح ده مشغّلش المشهد التفاعلي، بس تقدر تشوف الزينة من هنا.</span><button type="button" onClick={() => setRetryKey((key) => key + 1)}>جرّب تاني</button></div>
+              <div className="fallback-message"><span className="fallback-glyph">☾</span><strong>الحارة مستنياك</strong><span>المتصفح ده مشغّلش المشهد التفاعلي، بس تقدر تشوف الزينة من هنا.</span><button type="button" onClick={() => { setWebglAvailable(true); setRetryKey((key) => key + 1); }}>جرّب تاني</button></div>
             </div>
           ) : (
             <SceneCanvas
