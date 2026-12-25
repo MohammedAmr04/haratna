@@ -18,6 +18,9 @@ Email need not be unique: each street has independent ownership. Recovery email 
 
 Public slug: opaque random identifier, distinct from code. Code digest: deterministic keyed HMAC over canonical high-entropy code for indexed lookup; pepper outside database. Session and email token digests: hash random tokens (or HMAC). Do not persist plaintext code or tokens. Use constant-time comparisons where applicable. No reversible access code.
 
+## Local operator access
+The Hostinger VPS database used by this app is `haratna_staging` and PostgreSQL listens on `127.0.0.1:5432`. For local Prisma access, keep PostgreSQL private and open an SSH tunnel to local port `5433`; the ignored `.env.development.local` stores a `DATABASE_URL` rewritten for that tunnel. The Vercel frontend uses `HARATNA_API_ORIGIN` and must not receive the database URL. Keep the private connection string out of Git and browser-visible `NEXT_PUBLIC_*` variables.
+
 ## Constraints and transaction rules
 - Unique(publicSlug), unique(accessCodeDigest), unique(tokenDigest) per token table; unique(streetId, slotId).
 - FK indexes on streetId; index verified email for recovery; index session/token expiration for cleanup.

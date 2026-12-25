@@ -1,5 +1,8 @@
 import "dotenv/config";
+import { config as loadDevelopmentEnv } from "dotenv";
 import { defineConfig, env } from "prisma/config";
+
+loadDevelopmentEnv({ path: ".env.development.local" });
 
 export default defineConfig({
   schema: "prisma/schema.prisma",

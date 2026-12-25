@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { PublicStreet, PublicDecoration } from "@/lib/demo/public-street";
 import type { OrnamentType } from "@/lib/scene/slots";
 import { validateGuestDecoration } from "@/lib/forms";
@@ -8,6 +8,7 @@ import SceneExperience from "@/components/scene/SceneExperience";
 import { ResponsiveDialog } from "./ResponsiveDialog";
 import { SharePublicLink } from "./CopyButton";
 import { usePublicUrl } from "./usePublicUrl";
+import { track, type AnalyticsDecorationColor } from "@/lib/analytics";
 
 const ornamentTypes: { value: OrnamentType; label: string; mark: string }[] = [
   { value: "lantern", label: "فانوس", mark: "♙" },
@@ -17,7 +18,7 @@ const ornamentTypes: { value: OrnamentType; label: string; mark: string }[] = [
   { value: "heart", label: "قلب", mark: "♥" },
   { value: "drum", label: "طبلة", mark: "◉" },
 ];
-const palette = [
+const palette: { value: AnalyticsDecorationColor; label: string; color: string }[] = [
   { value: "gold", label: "ذهبي", color: "#e9b65b" },
   { value: "terracotta", label: "طوبي", color: "#ac5941" },
   { value: "emerald", label: "أخضر", color: "#397d77" },
@@ -25,7 +26,7 @@ const palette = [
   { value: "blue", label: "أزرق", color: "#627fa7" },
 ];
 
-type Draft = { type: OrnamentType; color: string; message: string; senderName: string; isAnonymous: boolean };
+type Draft = { type: OrnamentType; color: AnalyticsDecorationColor; message: string; senderName: string; isAnonymous: boolean };
 
 export function GuestStreetExperience({ street }: { street: PublicStreet }) {
   const [decorations, setDecorations] = useState<PublicDecoration[]>(street.decorations);
@@ -38,11 +39,16 @@ export function GuestStreetExperience({ street }: { street: PublicStreet }) {
   const [submitting, setSubmitting] = useState(false);
   const idempotencyRef = useRef<{ digest: string; key: string } | null>(null);
 
+  useEffect(() => {
+    track({ name: "street_visited", properties: {} });
+  }, []);
+
   const openPicker = useCallback((slotId: string) => {
     setSelectedSlot(slotId);
     setErrors({});
     setCapacityError("");
     setPickerOpen(true);
+    track({ name: "decoration_started", properties: { surface: "public_street" } });
   }, []);
   const closePicker = useCallback(() => setPickerOpen(false), []);
 
@@ -73,6 +79,7 @@ export function GuestStreetExperience({ street }: { street: PublicStreet }) {
         return;
       }
       idempotencyRef.current = null;
+      track({ name: "decoration_submitted", properties: { type: draft.type, color: draft.color } });
       setSelectedSlot(body.data.decoration.slotId);
       const refresh = await fetch(`/api/streets/${street.publicSlug}`, { cache: "no-store" });
       if (refresh.ok) {
@@ -96,7 +103,7 @@ export function GuestStreetExperience({ street }: { street: PublicStreet }) {
   return (
     <>
       <SceneExperience mode="guest" ownerName={street.ownerName} decorationCount={decorations.length} ornaments={decorations} onDecorationSelect={openPicker} />
-      <div className="guest-share-row"><span>عجبتك الحارة؟ خلي أصحابك يزوروها.</span><SharePublicLink url={publicUrl} /></div>
+      <div className="guest-share-row"><span>عجبتك الحارة؟ خلي أصحابك يزوروها.</span><SharePublicLink url={publicUrl} surface="public_street" /></div>
       <p className="guest-feedback" role="status" aria-live="polite">{feedback}</p>
 
       {pickerOpen && (
@@ -112,14 +119,14 @@ export function GuestStreetExperience({ street }: { street: PublicStreet }) {
             <fieldset className="form-fieldset">
               <legend>اختار شكل الزينة</legend>
               <div className="type-choices">
-                {ornamentTypes.map((ornament) => <button key={ornament.value} type="button" className={`type-choice ${draft.type === ornament.value ? "is-selected" : ""}`} aria-pressed={draft.type === ornament.value} onClick={() => { idempotencyRef.current = null; setDraft((current) => ({ ...current, type: ornament.value })); }}><span aria-hidden="true">{ornament.mark}</span><small>{ornament.label}</small></button>)}
+                {ornamentTypes.map((ornament) => <button key={ornament.value} type="button" className={`type-choice ${draft.type === ornament.value ? "is-selected" : ""}`} aria-pressed={draft.type === ornament.value} onClick={() => { idempotencyRef.current = null; setDraft((current) => ({ ...current, type: ornament.value })); track({ name: "decoration_selected", properties: { type: ornament.value, color: draft.color } }); }}><span aria-hidden="true">{ornament.mark}</span><small>{ornament.label}</small></button>)}
               </div>
             </fieldset>
 
             <fieldset className="form-fieldset color-fieldset">
               <legend>اللون</legend>
               <div className="color-choices">
-                {palette.map((color) => <button key={color.value} type="button" className={`color-choice ${draft.color === color.value ? "is-selected" : ""}`} style={{ "--swatch": color.color } as React.CSSProperties} aria-label={color.label} aria-pressed={draft.color === color.value} onClick={() => { idempotencyRef.current = null; setDraft((current) => ({ ...current, color: color.value })); }} />)}
+                {palette.map((color) => <button key={color.value} type="button" className={`color-choice ${draft.color === color.value ? "is-selected" : ""}`} style={{ "--swatch": color.color } as React.CSSProperties} aria-label={color.label} aria-pressed={draft.color === color.value} onClick={() => { idempotencyRef.current = null; setDraft((current) => ({ ...current, color: color.value })); track({ name: "decoration_selected", properties: { type: draft.type, color: color.value } }); }} />)}
               </div>
             </fieldset>
 

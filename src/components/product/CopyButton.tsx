@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { track } from "@/lib/analytics";
 
 export function CopyButton({ value, label, copiedLabel = "اتنسخ" }: { value: string; label: string; copiedLabel?: string }) {
   const [copied, setCopied] = useState(false);
@@ -26,15 +27,17 @@ export function CopyButton({ value, label, copiedLabel = "اتنسخ" }: { value
   );
 }
 
-export function SharePublicLink({ url }: { url: string }) {
+export function SharePublicLink({ url, surface }: { url: string; surface?: "created_street" | "public_street" }) {
   const [status, setStatus] = useState<"idle" | "shared" | "copied" | "failed">("idle");
   const share = async () => {
     try {
       if (navigator.share) {
+        if (surface) track({ name: "share_clicked", properties: { channel: "native_share", surface } });
         await navigator.share({ title: "حارة أمينة", text: "تعالى نوّر حارتنا بزينة ورسالة حلوة", url });
         setStatus("shared");
         return;
       }
+      if (surface) track({ name: "share_clicked", properties: { channel: "clipboard", surface } });
       await navigator.clipboard.writeText(url);
       setStatus("copied");
     } catch (error) {

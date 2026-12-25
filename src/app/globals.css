@@ -184,3 +184,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+.analytics-consent { position: fixed; z-index: 50; inset-inline: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); width: min(calc(100% - 28px), 520px); margin-inline: auto; padding: 16px; display: grid; gap: 12px; border: 1px solid rgba(233,182,91,.3); border-radius: 16px; color: #f4e9d4; background: rgba(18,28,47,.97); box-shadow: 0 14px 45px rgba(0,0,0,.36); }
+.analytics-consent strong { color: var(--gold); font-size: 13px; }.analytics-consent p { margin: 5px 0 0; color: #c0c3c8; font-size: 11px; line-height: 1.8; }
+.analytics-consent-actions { display: flex; gap: 8px; }.analytics-consent-actions button { min-height: 42px; padding: 5px 10px; flex: 1; border: 1px solid rgba(233,182,91,.24); border-radius: 10px; color: #f4e9d4; background: rgba(255,255,255,.04); cursor: pointer; font: inherit; font-size: 10px; line-height: 1.5; }.analytics-consent-actions button:first-child { border-color: transparent; color: #182033; background: var(--gold); font-weight: 700; }
+.analytics-settings { position: fixed; z-index: 40; inset-inline-start: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); min-height: 38px; padding: 0 12px; border: 1px solid rgba(233,182,91,.24); border-radius: 999px; color: #e2d2b4; background: rgba(18,28,47,.92); cursor: pointer; font: inherit; font-size: 10px; }
+@media (min-width: 650px) { .analytics-consent { inset-inline-end: 18px; inset-inline-start: auto; margin: 0; }.analytics-settings { inset-inline-start: 18px; } }
