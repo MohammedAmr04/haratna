@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { analyticsConsentStorageKey, setAnalyticsConsent } from "@/lib/analytics";
+import { analyticsConsentStorageKey, setAnalyticsConsent, track } from "@/lib/analytics";
 import { setClarityConsent } from "@/lib/clarity";
 
 const enabled = Boolean(
@@ -13,6 +13,11 @@ const hasPostHog = Boolean(process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN && proc
 const hasClarity = Boolean(process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID);
 const isSensitiveRoute = (pathname: string) => ["/access", "/recover", "/recover/verify", "/my-street"].some((route) => pathname === route || pathname.startsWith(`${route}/`));
 const canRecordWithClarity = (pathname: string) => pathname === "/" || pathname === "/create";
+const trackCurrentPage = (pathname: string) => {
+  if (pathname === "/") track({ name: "landing_viewed", properties: {} });
+  else if (pathname === "/create") track({ name: "create_street_started", properties: { entry_source: "landing" } });
+  else if (pathname.startsWith("/s/")) track({ name: "street_visited", properties: {} });
+};
 const notice = [
   hasPostHog ? "بنبعت أحداث استخدام عامة لـ PostHog بمعرّف عشوائي مؤقت للجلسة." : "",
   hasClarity ? "Clarity بيسجل التصفح في الرئيسية وإنشاء الحارة عشان نفهم تجربة الاستخدام؛ الحقول وكود الدخول مخفيين." : "",
@@ -47,9 +52,11 @@ export function AnalyticsConsent() {
   if (!enabled || sensitive) return null;
 
   const choose = (granted: boolean) => {
+    const wasGranted = choice === "granted";
     setAnalyticsConsent(granted);
     setChoice(granted ? "granted" : "denied");
     setOpen(false);
+    if (granted && !wasGranted) trackCurrentPage(pathname);
   };
 
   return (
