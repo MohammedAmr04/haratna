@@ -3,29 +3,52 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "prisma generate && next dev",
+    "build": "prisma generate && next build",
     "start": "next start",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:cleanup": "NODE_OPTIONS=--conditions=react-server tsx scripts/cleanup-expired.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "tsc -p tsconfig.test.json && node --test .test-build/tests/*.test.js"
+    "test": "tsc -p tsconfig.test.json && node --test .test-build/tests/*.test.js",
+    "test:integration": "prisma generate && prisma migrate deploy && NODE_OPTIONS=--conditions=react-server node --import tsx --test tests/integration/*.integration.test.ts"
   },
   "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "@react-three/drei": "^10.7.6",
     "@react-three/fiber": "^9.8.2",
+    "dotenv": "^18.0.10",
     "next": "^16.5.3",
+    "pg": "^8.23.1",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
-    "three": "^0.181.2"
+    "server-only": "^0.0.1",
+    "three": "^0.181.2",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.18",
     "@types/node": "^22.19.3",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
     "eslint": "^9.39.2",
     "eslint-config-next": "^16.5.3",
+    "prisma": "^7.10.1",
     "tailwindcss": "^4.1.18",
+    "tsx": "^4.23.16",
     "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "effect": "^3.22.6",
+    "mysql2": "^3.27.0"
+  },
+  "allowScripts": {
+    "prisma@7.10.1": true,
+    "@prisma/engines@7.10.1": true,
+    "esbuild@0.28.2": true
   }
 }

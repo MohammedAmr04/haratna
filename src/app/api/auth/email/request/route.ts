@@ -1,0 +1,16 @@
+import { requestEmailVerification, RateLimitExceededError } from "@/lib/server/auth-service";
+import { apiError, apiResponse, clientIpKey, readSessionToken, requestOrigin, sameOriginRequest } from "@/lib/server/http";
+
+export async function POST(request: Request): Promise<Response> {
+  if (!sameOriginRequest(request)) return apiError("FORBIDDEN", "الطلب مش مسموح.", 403);
+  const sessionToken = readSessionToken(request);
+  if (!sessionToken) return apiError("UNAUTHORIZED", "ادخلي بكود الحارة الأول.", 401);
+
+  try {
+    const accepted = await requestEmailVerification(sessionToken, { clientIp: clientIpKey(request), origin: requestOrigin(request) });
+    return apiResponse({ accepted }, 202);
+  } catch (error) {
+    if (error instanceof RateLimitExceededError) return apiError("RATE_LIMITED", "محاولات كتير. استني شوية وجربي تاني.", 429, { "Retry-After": String(error.retryAfterSeconds) });
+    return apiError("UNAVAILABLE", "مش قادرين نبعت رسالة التأكيد دلوقتي.", 503);
+  }
+}

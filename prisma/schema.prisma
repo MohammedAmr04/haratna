@@ -1,0 +1,122 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum DecorationType {
+  lantern
+  crescent
+  star
+  bunting
+  heart
+  drum
+}
+
+enum DecorationColor {
+  gold
+  terracotta
+  emerald
+  cream
+  blue
+}
+
+enum EmailTokenPurpose {
+  verify
+  recover
+}
+
+model Street {
+  id                String        @id @default(uuid()) @db.Uuid
+  publicSlug        String        @unique @db.VarChar(36)
+  ownerName         String        @db.VarChar(40)
+  layoutVersion     String        @default("v1") @db.VarChar(16)
+  theme             String        @default("default") @db.VarChar(32)
+  accessCodeDigest  String        @unique @db.Char(64)
+  email             String?       @db.VarChar(320)
+  emailVerifiedAt   DateTime?     @db.Timestamptz(3)
+  createdAt         DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime      @updatedAt @db.Timestamptz(3)
+  decorations       Decoration[]
+  sessions          Session[]
+  emailTokens       EmailToken[]
+
+  @@index([email, emailVerifiedAt])
+}
+
+model Decoration {
+  id          String          @id @default(uuid()) @db.Uuid
+  streetId    String          @db.Uuid
+  slotId      String          @db.VarChar(32)
+  type        DecorationType
+  color       DecorationColor
+  senderName  String?         @db.VarChar(40)
+  isAnonymous Boolean         @default(false)
+  message     String          @db.Text
+  openedAt    DateTime?       @db.Timestamptz(3)
+  createdAt   DateTime        @default(now()) @db.Timestamptz(3)
+  street      Street          @relation(fields: [streetId], references: [id], onDelete: Cascade)
+
+  @@unique([streetId, slotId])
+  @@index([streetId, createdAt])
+}
+
+model Session {
+  id          String    @id @default(uuid()) @db.Uuid
+  streetId    String    @db.Uuid
+  tokenDigest String    @unique @db.Char(64)
+  expiresAt   DateTime  @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  revokedAt   DateTime? @db.Timestamptz(3)
+  street      Street    @relation(fields: [streetId], references: [id], onDelete: Cascade)
+
+  @@index([streetId, expiresAt])
+  @@index([expiresAt])
+}
+
+model EmailToken {
+  id          String            @id @default(uuid()) @db.Uuid
+  streetId    String            @db.Uuid
+  purpose     EmailTokenPurpose
+  targetEmail String            @db.VarChar(320)
+  tokenDigest String            @unique @db.Char(64)
+  expiresAt   DateTime          @db.Timestamptz(3)
+  usedAt      DateTime?         @db.Timestamptz(3)
+  createdAt   DateTime          @default(now()) @db.Timestamptz(3)
+  street      Street            @relation(fields: [streetId], references: [id], onDelete: Cascade)
+
+  @@index([streetId, purpose, expiresAt])
+  @@index([expiresAt])
+}
+
+model IdempotencyRecord {
+  scope        String   @db.VarChar(64)
+  requestKey   String   @db.VarChar(128)
+  requestDigest String  @db.Char(64)
+  resourceId   String?  @db.Uuid
+  expiresAt    DateTime @db.Timestamptz(3)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([scope, requestKey])
+  @@index([expiresAt])
+}
+
+model ProductConfig {
+  id        String    @id @default("ramadan-default") @db.VarChar(64)
+  unlockAt  DateTime? @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+}
+
+model RateLimitBucket {
+  keyDigest   String   @db.Char(64)
+  purpose     String   @db.VarChar(48)
+  windowStart DateTime @db.Timestamptz(3)
+  count       Int      @default(0)
+  expiresAt   DateTime @db.Timestamptz(3)
+
+  @@id([keyDigest, purpose, windowStart])
+  @@index([expiresAt])
+}
