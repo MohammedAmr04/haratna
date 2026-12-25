@@ -10,6 +10,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:cleanup": "NODE_OPTIONS=--conditions=react-server tsx scripts/cleanup-expired.ts",
+    "db:configure-unlock": "NODE_OPTIONS=--conditions=react-server tsx scripts/configure-unlock.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "tsc -p tsconfig.test.json && node --test .test-build/tests/*.test.js",
