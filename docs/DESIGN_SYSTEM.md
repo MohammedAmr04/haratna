@@ -1,0 +1,44 @@
+# Design system
+
+## Art direction
+Egyptian nostalgia × clay-style low-poly miniature × warm Ramadan lights. A small diorama on a circular plinth with two/three Egyptian houses, balconies, mashrabiya-inspired window patterns and colored fabric bunting. Original design with recognizable local architecture, not an imitation of a specific site. Midnight-blue backdrop and subtle stars; large scene, minimal chrome. No game HUD.
+
+## Tokens
+| Role | Value |
+|---|---|
+| Background midnight | #10182B |
+| Raised surface | #19263B (proposed) |
+| Primary lantern gold | #E9B65B |
+| Main text warm cream | #F5E5C8 |
+| Accent terracotta | #AC5941 |
+| Emerald/teal | #397D77 |
+| Muted text | #C8B99E (proposed) |
+| Error | #FF9D99 (proposed) |
+
+Gold CTA on navy; navy text on gold. Verify actual contrast for every state; do not use accent colors for small text when contrast fails.
+Typography: Aref Ruqaa for occasional Arabic headings; Alexandria for Arabic UI; Inter for Latin; load optimized fonts with fallback. Provisional fonts, verify licenses and rendering.
+Spacing: 4, 8, 16, 24, 32, 48px. Radius: 8, 16, 24px/full. Motion: 150ms fast, 300ms normal, 600ms reveal. Touch targets ≥44px. Use CSS logical properties for RTL. No unnecessary decorative badges or copy.
+
+## Screens
+### Landing
+Simple wordmark, headline “رمضان بيحلى بناسه”, 1-sentence explanation, hero diorama, CTA “اعمل حارتك”, secondary “عندك حارة؟ ادخل بكودك”. No long marketing funnel.
+
+### Create & success
+Single column, name + optional email, concise email recovery explanation, CTA. Success clearly separates public link (share/copy) from private code (copy/save only, never included in share); explicit warning “احتفظ بالكود، متشاركوش مع حد”. Allow confirmation email retry without blocking core creation.
+
+### Public street
+Owner name + ornament count, large orbitable miniature, hint “اسحب يمين وشمال”, primary sticky action “علّق زينة” (avoid obscuring scene), secondary share and create-own links.
+Ornament picker as accessible bottom sheet on phone, dialog on desktop; visual preview for type/color, message and sender name, anonymous toggle, submit progress. Confirmation after send; no account wall.
+
+### Owner street
+Same scene, owner-only status and actions: share, message list, access/recovery settings and sign out. Locked state displays countdown if confirmed, otherwise “الرسائل هتتفتح مع بداية رمضان”. After unlock, select decoration or list row; open a warm cream message card with sender (or “شخص مجهول”), message and close/delete actions.
+
+### Access & recovery
+Single code field, clear private nature, paste allowed, email recovery link. Neutral recovery confirmation; no email enumeration.
+
+## Behavior & accessibility
+- Mobile 320–430px first; tablet/desktop use larger canvas and centered constrained panels. Keep scene aspect/height reserved, avoid layout shifts.
+- All functions keyboard-operable; focus restore after dialog, escape to dismiss, visible focus, labels and status announcements. Canvas not sole interface: equivalent list.
+- Drag must not open a message; separate click/tap by movement threshold. Provide reset and labeled rotate controls.
+- Decorative sway/glow and reveal subtle; reduced-motion sets static ornament motion, no auto-orbit; user-controlled rotation remains available.
+- Background music not MVP; no autoplay. Loading uses poster; error and empty states retain actions.

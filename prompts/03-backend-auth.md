@@ -1,0 +1,5 @@
+# Codex prompt — 03: Data and owner access
+
+Read AGENTS.md, docs/DATABASE.md, docs/SECURITY.md, docs/API.md, docs/ARCHITECTURE.md and relevant FR-02/03/07/08. Add PostgreSQL/Prisma schema and migrations, server-only repositories/services, validated environment placeholders; use disposable test DB. Implement street creation, opaque public slug, ≥128-bit access code with HMAC digest, secure cookie sessions, logout, durable rate limiting, optional email verification and verified-email recovery with expiring one-use tokens and code rotation. Implement idempotency safe for one-time secrets and proper no-store/CSRF protections.
+
+Connect create/access/recover UI to real endpoints; retain private-code warning, generic auth errors and no plaintext secret logs. Mock email transport for tests; use Resend only in configured authorized environments. Prove code auth on another browser, email verification, recovery/replay, rotation/revocation and validation. Do not configure real credentials/deploy or implement decoration service yet. Report migrations and checks; stop.

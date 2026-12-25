@@ -1,0 +1,5 @@
+# Codex prompt — 04: Public decorations and owner messages
+
+Read AGENTS.md, docs/REQUIREMENTS.md, docs/3D_SCENE.md, docs/API.md, docs/DATABASE.md and docs/SECURITY.md. Implement public street DTO (ornament metadata only), guest submission with validated type/color, plain text, optional anonymous sender, idempotency, durable limits, and transactionally allocated stable compatible slot. Implement capacity conflict UI and refetch.
+
+Implement owner-only dashboard and list/detail, server UTC unlock with pending timestamp locked, openedAt and authorized delete. No private content or sender names before unlock or for guests, including SSR/prefetch/cache. Update scene dynamically, ensure fallback list offers equivalent actions. Share canonical public link only. Integration and E2E tests must cover guest submission, concurrent slots, duplicate retry, separate-device code access, pre/post unlock, unauthorized read/delete and removal. Stop after end-to-end product works in test environment; disclose untested cases.

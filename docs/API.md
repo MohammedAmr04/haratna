@@ -1,0 +1,48 @@
+# API contracts
+
+JSON over same-origin HTTPS. App Router route handlers, Zod at boundary, server-only services. Contracts below are implementation targets; no live API exists.
+
+## Pages
+/ landing; /create create; /access code access; /s/[slug] public street; /my-street private view; /my-street/messages list; /recover request; /recover/verify confirmation; /privacy; /terms. Owner pages enforce session; invalid sessions redirect to /access.
+
+## Shared conventions
+Success: { data: ... }. Error: { error: { code, message, fieldErrors? }, requestId? }. Localize safe errors on client; do not leak exception messages. Status 400 validation, 401 missing/invalid session, 403 unauthorized or CSRF, 404 not found, 409 capacity/conflict, 429 throttled + Retry-After, 500 generic.
+Mutations accept JSON, enforce origin/CSRF where applicable. Use Idempotency-Key for creation/submission. Private/auth responses Cache-Control: no-store. Public projections explicit allowlist.
+
+## Public and auth endpoints
+| Method / path | Input | Success / behavior |
+|---|---|---|
+| POST /api/streets | ownerName, email? | 201 { publicSlug, ownerName, accessCode, emailVerificationPending }; set owner session; accessCode only once |
+| GET /api/streets/[slug] | slug | 200 public street DTO |
+| POST /api/streets/[slug]/decorations | type, color, senderName?, isAnonymous, message | 201 public ornament DTO + count; server assigns slot |
+| POST /api/auth/access | accessCode | 200 { publicSlug }; set session cookie; generic invalid-code response |
+| POST /api/auth/email/request | email | owner only; send verification to pending address; generic acknowledgement |
+| POST /api/auth/recover | email | 202 neutral response regardless of existence; send only to verified addresses |
+| POST /api/auth/verify | token, purpose | consume one-time token after confirmation; verify email (owner-bound) or recover (rotate code, revoke sessions, issue fresh session + code once) |
+| POST /api/auth/logout | none | revoke session, clear cookie, 204 |
+
+Public street DTO:
+```json
+{
+  "publicSlug": "example-slug",
+  "ownerName": "محمد",
+  "layoutVersion": "v1",
+  "theme": "default",
+  "decorationCount": 1,
+  "decorations": [{"id":"example-id","slotId":"rope-1-01","type":"lantern","color":"gold"}]
+}
+```
+No message, senderName, email, accessCode, internal owner ID or openedAt in public response. Never trust client slot IDs. Enum colors proposed: gold, terracotta, emerald, cream, blue; type list in 3D_SCENE.md.
+
+## Owner endpoints
+| Method / path | Input | Success / behavior |
+|---|---|---|
+| GET /api/me/street | session | public DTO plus unlock state: { status: locked/unlocked/pending, unlockAt, serverNow, emailVerified }; no raw code |
+| GET /api/me/messages | session + cursor?, limit? | before unlock: locked status + count only; after unlock: bounded list of {id,slotId,type,color,message,senderName,isAnonymous,openedAt,createdAt}, nextCursor |
+| PATCH /api/me/messages/[id] | {opened:true} | only after unlock, server sets openedAt once, own message only |
+| DELETE /api/me/messages/[id] | session | 204; delete owned decoration/message, free slot; before unlock permitted by ornament metadata, with confirmation |
+
+For tapping ornaments, owner list or an owner-only message detail endpoint may lazily fetch a single message; apply identical authorization/unlock policy. Cross-street IDs return not-found; client-supplied street ownership ignored. Missing users, validation and auth failure tested. Before unlock, no private body or sender in network response, SSR markup, RSC payload or prefetched data.
+
+## Time and sharing
+Use ISO UTC timestamps, serverNow to display countdown; client clock never unlocks server. Share canonical public URL only, no recovery or access credentials. Recovery link landing may contain opaque token, must remove from browser address after redemption and suppress referrer/logging; GET does not redeem.
