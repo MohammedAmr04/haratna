@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import test from "node:test";
+
+test("guest placements allocate stable slots atomically, replay idempotently, and respect capacity", {
+  skip: !process.env.DATABASE_URL || !process.env.ACCESS_CODE_PEPPER || !process.env.SESSION_TOKEN_PEPPER || !process.env.RATE_LIMIT_PEPPER,
+}, async () => {
+  const [auth, decoration, streetService] = await Promise.all([
+    import("../../src/lib/server/auth-service"),
+    import("../../src/lib/server/decoration-service"),
+    import("../../src/lib/server/street-service"),
+  ]);
+  const marker = randomUUID();
+  const created = await auth.createStreet({ ownerName: `حارة ${marker.slice(0, 8)}` }, { clientIp: `create-${marker}`, origin: "http://localhost:3000", idempotencyKey: `create-${marker}` });
+  assert.equal(created.kind, "created");
+  if (created.kind !== "created") return;
+
+  const input = { type: "lantern" as const, color: "gold" as const, senderName: "مريم", isAnonymous: false, message: `رسالة خاصة ${marker}` };
+  const requests = Array.from({ length: 12 }, (_, index) => decoration.submitDecoration(created.publicSlug, input, { clientIp: `guest-${marker}-${index}`, idempotencyKey: `orn-${marker}-${index}` }));
+  const results = await Promise.all(requests);
+  assert.equal(results.filter((result) => result.kind === "created").length, 12);
+  assert.equal(new Set(results.flatMap((result) => result.kind === "created" ? [result.decoration.slotId] : [])).size, 12);
+
+  const retry = await decoration.submitDecoration(created.publicSlug, input, { clientIp: `guest-${marker}-0`, idempotencyKey: `orn-${marker}-0` });
+  assert.equal(retry.kind, "replayed");
+  if (retry.kind === "replayed") assert.equal(retry.decoration.id, results[0].kind === "created" ? results[0].decoration.id : "");
+  const conflict = await decoration.submitDecoration(created.publicSlug, { ...input, message: "رسالة مختلفة" }, { clientIp: `guest-${marker}-0`, idempotencyKey: `orn-${marker}-0` });
+  assert.equal(conflict.kind, "conflict");
+  const capacity = await decoration.submitDecoration(created.publicSlug, input, { clientIp: `guest-${marker}-extra`, idempotencyKey: `orn-${marker}-extra` });
+  assert.equal(capacity.kind, "capacity");
+
+  const publicStreet = await streetService.getPublicStreet(created.publicSlug);
+  assert.equal(publicStreet?.decorations.length, 12);
+  assert.equal(JSON.stringify(publicStreet).includes("رسالة خاصة"), false);
+  assert.equal(JSON.stringify(publicStreet).includes("senderName"), false);
+});

@@ -1,8 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import SceneExperience from "@/components/scene/SceneExperience";
+import type { OwnerMessage } from "@/lib/demo/public-street";
+import { ResponsiveDialog } from "./ResponsiveDialog";
 import { SharePublicLink } from "./CopyButton";
 import { usePublicUrl } from "./usePublicUrl";
 
@@ -26,7 +28,58 @@ export function OwnerDashboard({
   const router = useRouter();
   const [feedback, setFeedback] = useState("");
   const [pending, setPending] = useState(false);
+  const [messages, setMessages] = useState<OwnerMessage[]>([]);
+  const [messagesLoading, setMessagesLoading] = useState(isUnlocked);
+  const [activeMessage, setActiveMessage] = useState<OwnerMessage | null>(null);
   const publicUrl = usePublicUrl(`/s/${publicSlug}`);
+
+  useEffect(() => {
+    if (!isUnlocked) return;
+    let current = true;
+    fetch("/api/me/messages", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("مش قادرين نفتح الرسائل دلوقتي.");
+        const payload = await response.json() as { data?: { locked: boolean; messages?: OwnerMessage[] } };
+        if (!payload.data || payload.data.locked) throw new Error("الرسائل لسه مقفولة.");
+        if (current) setMessages(payload.data.messages ?? []);
+      })
+      .catch(() => { if (current) setFeedback("مش قادرين نحمّل الرسائل دلوقتي. حدّثي الصفحة وجربي تاني."); })
+      .finally(() => { if (current) setMessagesLoading(false); });
+    return () => { current = false; };
+  }, [isUnlocked]);
+
+  const openMessage = async (message: OwnerMessage) => {
+    setActiveMessage(message);
+    if (message.openedAt) return;
+    try {
+      const response = await fetch(`/api/me/messages/${message.id}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ opened: true }),
+      });
+      if (!response.ok) throw new Error();
+      const openedAt = new Date().toISOString();
+      setMessages((current) => current.map((item) => item.id === message.id ? { ...item, openedAt: new Date(openedAt) } : item));
+      setActiveMessage({ ...message, openedAt: new Date(openedAt) });
+    } catch {
+      setFeedback("مش قادرين نحدّث حالة الرسالة دلوقتي.");
+    }
+  };
+
+  const removeMessage = async () => {
+    if (!activeMessage || !window.confirm("تحبي تحذفي الزينة والرسالة دي؟ الحذف نهائي.")) return;
+    setPending(true);
+    try {
+      const response = await fetch(`/api/me/messages/${activeMessage.id}`, { method: "DELETE" });
+      if (!response.ok) throw new Error();
+      setMessages((current) => current.filter((item) => item.id !== activeMessage.id));
+      setActiveMessage(null);
+      setFeedback("الزينة والرسالة اتحذفوا.");
+      router.refresh();
+    } catch {
+      setFeedback("مش قادرين نحذف الزينة دلوقتي. جربي تاني.");
+    } finally {
+      setPending(false);
+    }
+  };
 
   const requestVerification = async () => {
     setPending(true);
@@ -58,7 +111,10 @@ export function OwnerDashboard({
 
   return (
     <>
-      <SceneExperience mode="owner" ownerName={ownerName} decorationCount={decorationCount} />
+      <SceneExperience mode="owner" ownerName={ownerName} decorationCount={decorationCount} ornaments={messages} onDecorationSelect={(slotId) => {
+        const message = messages.find((item) => item.slotId === slotId);
+        if (message) void openMessage(message);
+      }} />
       <main className="owner-content" aria-labelledby="owner-panel-title">
         <div className="owner-review-banner"><span aria-hidden="true">✦</span><span><strong>حساب صاحبة الحارة</strong><small>الدخول محمي بكود الحارة السري.</small></span><button type="button" className="secondary-link" disabled={pending} onClick={logout}>تسجيل الخروج</button></div>
         <section className="owner-status-card">
@@ -82,14 +138,27 @@ export function OwnerDashboard({
           <div className="section-heading"><div><p className="eyebrow">اللي وصل لحارتك</p><h2 id="messages-heading">زينة حبايبك <span>{new Intl.NumberFormat("ar-EG").format(decorationCount)}</span></h2></div><span className="message-lock-icon" aria-hidden="true">{isUnlocked ? "✦" : "⌑"}</span></div>
           {!isUnlocked ? (
             <div className="locked-messages"><span className="locked-illustration" aria-hidden="true">☾</span><strong>الكلام الحلو لسه مستنيكي</strong><p>{lockCopy}</p><span className="locked-count">{new Intl.NumberFormat("ar-EG").format(decorationCount)} زينة مقفولة</span></div>
-          ) : decorationCount === 0 ? (
+          ) : messagesLoading ? (
+            <div className="empty-messages" role="status">بنجمع رسائل أصحابك…</div>
+          ) : messages.length === 0 ? (
             <div className="empty-messages"><span aria-hidden="true">✧</span><strong>مفيش زينة لسه</strong><p>أول ما حد يعلّق زينة، هتلاقيها هنا.</p></div>
           ) : (
-            <div className="locked-messages"><span className="locked-illustration" aria-hidden="true">✦</span><strong>زينة أصحابك نورت الحارة</strong><p>تفاصيل الرسائل الخاصة مش متاحة دلوقتي.</p></div>
+            <div className="owner-message-list" aria-label="رسائل الزينة">
+              {messages.map((message) => <button className={`owner-message-item ${message.openedAt ? "is-opened" : ""}`} type="button" key={message.id} onClick={() => void openMessage(message)}>
+                <span className="owner-message-ornament" aria-hidden="true">{message.type === "lantern" ? "♙" : message.type === "crescent" ? "☾" : message.type === "heart" ? "♥" : message.type === "drum" ? "◉" : message.type === "bunting" ? "⚑" : "✦"}</span>
+                <span><strong>{message.isAnonymous ? "رسالة من غير اسم" : `من ${message.senderName}`}</strong><small>{message.openedAt ? "اتقرت" : "رسالة جديدة · اضغطي عشان تفتحيها"}</small></span>
+                <span aria-hidden="true">←</span>
+              </button>)}
+            </div>
           )}
         </section>
         <p className="owner-feedback" role="status" aria-live="polite">{feedback}</p>
       </main>
+      {activeMessage && <ResponsiveDialog title={activeMessage.isAnonymous ? "رسالة من غير اسم" : `رسالة من ${activeMessage.senderName}`} description="الرسالة دي خاصة بصاحبة الحارة." onClose={() => setActiveMessage(null)} className="owner-message-dialog">
+        <span className="message-lantern" aria-hidden="true">✦</span>
+        <p className="owner-private-message">{activeMessage.message}</p>
+        <button type="button" className="danger-link" onClick={() => void removeMessage()} disabled={pending}>احذفي الزينة والرسالة</button>
+      </ResponsiveDialog>}
     </>
   );
 }

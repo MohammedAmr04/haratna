@@ -13,6 +13,14 @@ export type DecorationWithMessage = PublicDecoration & {
   isAnonymous?: boolean;
 };
 
+export type OwnerMessage = PublicDecoration & {
+  message: string;
+  senderName: string | null;
+  isAnonymous: boolean;
+  openedAt: Date | null;
+  createdAt: Date;
+};
+
 export type PublicStreet = {
   publicSlug: string;
   ownerName: string;

@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { PublicDecoration } from "@/lib/demo/public-street";
+import type { OrnamentType } from "@/lib/scene/slots";
 import { SiteHeader } from "@/components/product/SiteHeader";
 
 const SceneCanvas = dynamic(() => import("./StreetScene").then((module) => module.StreetScene), {
@@ -19,6 +20,15 @@ const ornamentChoices = [
   { label: "طبلة", mark: "◉", className: "drum", slot: "v1-rope-a-10" },
   { label: "زينة", mark: "⚑", className: "bunting", slot: "v1-rope-a-12" },
 ];
+
+const ornamentLabel: Record<OrnamentType, { label: string; mark: string; className: string }> = {
+  lantern: { label: "فانوس", mark: "♙", className: "lantern" },
+  crescent: { label: "هلال", mark: "☾", className: "crescent" },
+  star: { label: "نجمة", mark: "✦", className: "star" },
+  bunting: { label: "زينة", mark: "⚑", className: "bunting" },
+  heart: { label: "قلب", mark: "♥", className: "heart" },
+  drum: { label: "طبلة", mark: "◉", className: "drum" },
+};
 
 export type SceneExperienceMode = "showcase" | "guest" | "owner";
 
@@ -75,6 +85,7 @@ export default function SceneExperience({
     if (mode === "showcase") setMessageOpen(true);
     else onDecorationSelect?.(slotId);
   };
+  const visibleOrnaments = mode === "owner" ? (ornaments ?? []).map((item) => ({ ...ornamentLabel[item.type], slot: item.slotId })) : ornamentChoices;
 
   const introTitle = mode === "guest"
     ? `حارة ${ownerName} مستنياك`
@@ -142,7 +153,7 @@ export default function SceneExperience({
       <section className="ornament-strip" aria-label={mode === "guest" ? "اختار زينة تبعتها" : "اختار زينة"}>
         <span className="strip-label">{mode === "guest" ? "اختار زينتك" : "زينة من حارتنا"}</span>
         <div className="ornament-options">
-          {ornamentChoices.map((ornament, index) => <button key={ornament.slot} ref={index === 0 ? returnFocusRef : undefined} className={`ornament-option ornament-${ornament.className}`} onClick={() => selectOrnament(ornament.slot)} aria-label={`${mode === "guest" ? "اختار زينة" : "افتح زينة"} ${ornament.label}`}>
+          {visibleOrnaments.map((ornament, index) => <button key={ornament.slot} ref={index === 0 ? returnFocusRef : undefined} className={`ornament-option ornament-${ornament.className}`} onClick={() => selectOrnament(ornament.slot)} aria-label={`${mode === "guest" ? "اختار زينة" : "افتح زينة"} ${ornament.label}`}>
             <span aria-hidden="true">{ornament.mark}</span><small>{ornament.label}</small>
           </button>)}
         </div>

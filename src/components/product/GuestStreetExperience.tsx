@@ -1,8 +1,7 @@
 "use client";
 
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useRef, useState, type FormEvent } from "react";
 import type { PublicStreet, PublicDecoration } from "@/lib/demo/public-street";
-import { addPublicDecoration } from "@/lib/demo/public-street";
 import type { OrnamentType } from "@/lib/scene/slots";
 import { validateGuestDecoration } from "@/lib/forms";
 import SceneExperience from "@/components/scene/SceneExperience";
@@ -37,6 +36,7 @@ export function GuestStreetExperience({ street }: { street: PublicStreet }) {
   const [capacityError, setCapacityError] = useState("");
   const [feedback, setFeedback] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const idempotencyRef = useRef<{ digest: string; key: string } | null>(null);
 
   const openPicker = useCallback((slotId: string) => {
     setSelectedSlot(slotId);
@@ -46,7 +46,7 @@ export function GuestStreetExperience({ street }: { street: PublicStreet }) {
   }, []);
   const closePicker = useCallback(() => setPickerOpen(false), []);
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const result = validateGuestDecoration(draft);
     if (!result.valid) {
@@ -56,19 +56,38 @@ export function GuestStreetExperience({ street }: { street: PublicStreet }) {
     }
     setErrors({});
     setSubmitting(true);
-    window.setTimeout(() => {
-      const [next, newDecoration] = addPublicDecoration(decorations, draft.type, draft.color);
-      setSubmitting(false);
-      if (!next || !newDecoration) {
-        setCapacityError("الحارة امتلت. رسالتك لسه موجودة، تقدري تنسخيها وتحفظيها.");
+    const payload = { ...result.value, type: draft.type, color: draft.color };
+    const digest = JSON.stringify(payload);
+    if (!idempotencyRef.current || idempotencyRef.current.digest !== digest) idempotencyRef.current = { digest, key: crypto.randomUUID() };
+    try {
+      const response = await fetch(`/api/streets/${street.publicSlug}/decorations`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyRef.current.key },
+        body: JSON.stringify(payload),
+      });
+      const body = await response.json() as { data?: { decoration: PublicDecoration }; error?: { code?: string } };
+      if (!response.ok || !body.data) {
+        if (body.error?.code === "CAPACITY") setCapacityError("الحارة امتلت. رسالتك لسه موجودة، تقدري تنسخيها وتحفظيها.");
+        else if (body.error?.code === "RATE_LIMITED") setCapacityError("استقبلنا محاولات كتير. استني شوية وجربي تاني.");
+        else setCapacityError("مش قادرين نعلّق الزينة دلوقتي. جربي تاني، ورسالتك محفوظة هنا.");
         return;
       }
-      setDecorations(next);
-      setSelectedSlot(newDecoration.slotId);
+      idempotencyRef.current = null;
+      setSelectedSlot(body.data.decoration.slotId);
+      const refresh = await fetch(`/api/streets/${street.publicSlug}`, { cache: "no-store" });
+      if (refresh.ok) {
+        const publicStreet = await refresh.json() as { data?: PublicStreet };
+        if (publicStreet.data) setDecorations(publicStreet.data.decorations);
+        else setDecorations((current) => [...current, body.data!.decoration]);
+      } else setDecorations((current) => [...current, body.data!.decoration]);
       setDraft((current) => ({ ...current, message: "", senderName: "", isAnonymous: false }));
       setPickerOpen(false);
       setFeedback("اتعلقت زينتك، الحارة نورت!");
-    }, 180);
+    } catch {
+      setCapacityError("الاتصال فصل. جربي تاني؛ هنعيد نفس الطلب من غير ما نكرر الزينة.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const publicUrl = usePublicUrl(`/s/${street.publicSlug}`);
@@ -93,28 +112,28 @@ export function GuestStreetExperience({ street }: { street: PublicStreet }) {
             <fieldset className="form-fieldset">
               <legend>اختار شكل الزينة</legend>
               <div className="type-choices">
-                {ornamentTypes.map((ornament) => <button key={ornament.value} type="button" className={`type-choice ${draft.type === ornament.value ? "is-selected" : ""}`} aria-pressed={draft.type === ornament.value} onClick={() => setDraft((current) => ({ ...current, type: ornament.value }))}><span aria-hidden="true">{ornament.mark}</span><small>{ornament.label}</small></button>)}
+                {ornamentTypes.map((ornament) => <button key={ornament.value} type="button" className={`type-choice ${draft.type === ornament.value ? "is-selected" : ""}`} aria-pressed={draft.type === ornament.value} onClick={() => { idempotencyRef.current = null; setDraft((current) => ({ ...current, type: ornament.value })); }}><span aria-hidden="true">{ornament.mark}</span><small>{ornament.label}</small></button>)}
               </div>
             </fieldset>
 
             <fieldset className="form-fieldset color-fieldset">
               <legend>اللون</legend>
               <div className="color-choices">
-                {palette.map((color) => <button key={color.value} type="button" className={`color-choice ${draft.color === color.value ? "is-selected" : ""}`} style={{ "--swatch": color.color } as React.CSSProperties} aria-label={color.label} aria-pressed={draft.color === color.value} onClick={() => setDraft((current) => ({ ...current, color: color.value }))} />)}
+                {palette.map((color) => <button key={color.value} type="button" className={`color-choice ${draft.color === color.value ? "is-selected" : ""}`} style={{ "--swatch": color.color } as React.CSSProperties} aria-label={color.label} aria-pressed={draft.color === color.value} onClick={() => { idempotencyRef.current = null; setDraft((current) => ({ ...current, color: color.value })); }} />)}
               </div>
             </fieldset>
 
             <label className="form-field">
               <span>رسالتك <small>(لحد ٥٠٠ حرف)</small></span>
-              <textarea rows={4} maxLength={520} value={draft.message} onChange={(event) => { setDraft((current) => ({ ...current, message: event.target.value })); setErrors((current) => ({ ...current, message: undefined })); }} aria-invalid={Boolean(errors.message)} aria-describedby={errors.message ? "decoration-message-error" : "decoration-message-count"} placeholder="اكتب كلمة حلوة تفضل فاكرة…" />
+              <textarea rows={4} maxLength={520} value={draft.message} onChange={(event) => { idempotencyRef.current = null; setDraft((current) => ({ ...current, message: event.target.value })); setErrors((current) => ({ ...current, message: undefined })); }} aria-invalid={Boolean(errors.message)} aria-describedby={errors.message ? "decoration-message-error" : "decoration-message-count"} placeholder="اكتب كلمة حلوة تفضل فاكرة…" />
               {errors.message ? <small className="field-error" id="decoration-message-error" role="alert">{errors.message}</small> : <small className="field-help" id="decoration-message-count">{new Intl.NumberFormat("ar-EG").format(draft.message.length)} / ٥٠٠</small>}
             </label>
             {!draft.isAnonymous && <label className="form-field">
               <span>اسمك اللي هيظهر</span>
-              <input maxLength={50} value={draft.senderName} onChange={(event) => { setDraft((current) => ({ ...current, senderName: event.target.value })); setErrors((current) => ({ ...current, senderName: undefined })); }} aria-invalid={Boolean(errors.senderName)} aria-describedby={errors.senderName ? "sender-name-error" : undefined} placeholder="اسمك الأول" />
+              <input maxLength={50} value={draft.senderName} onChange={(event) => { idempotencyRef.current = null; setDraft((current) => ({ ...current, senderName: event.target.value })); setErrors((current) => ({ ...current, senderName: undefined })); }} aria-invalid={Boolean(errors.senderName)} aria-describedby={errors.senderName ? "sender-name-error" : undefined} placeholder="اسمك الأول" />
               {errors.senderName && <small className="field-error" id="sender-name-error" role="alert">{errors.senderName}</small>}
             </label>}
-            <label className="anonymous-toggle"><input type="checkbox" checked={draft.isAnonymous} onChange={(event) => { setDraft((current) => ({ ...current, isAnonymous: event.target.checked })); setErrors((current) => ({ ...current, senderName: undefined })); }} /><span className="checkmark" aria-hidden="true" /><span>ابعتها من غير اسم</span></label>
+            <label className="anonymous-toggle"><input type="checkbox" checked={draft.isAnonymous} onChange={(event) => { idempotencyRef.current = null; setDraft((current) => ({ ...current, isAnonymous: event.target.checked })); setErrors((current) => ({ ...current, senderName: undefined })); }} /><span className="checkmark" aria-hidden="true" /><span>ابعتها من غير اسم</span></label>
             <div className="picker-footer"><span>رسالتك بتفضل خاصة لصاحبة الحارة.</span><button type="submit" className="primary-button" disabled={submitting || decorations.length >= 12}>{submitting ? "بعلّق الزينة…" : "علّق الزينة"} <span aria-hidden="true">←</span></button></div>
             {decorations.length >= 12 && <p className="field-error capacity-note" role="status">الحارة وصلت لسعتها في المعاينة دي.</p>}
           </form>
