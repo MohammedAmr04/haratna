@@ -15,7 +15,10 @@ const seoKeys: Record<PageKind, [MessageKey, MessageKey]> = {
 };
 
 export function siteOrigin(): string {
-  const configured = process.env.APP_ORIGIN;
+  const previewOrigin = process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL}`
+    : undefined;
+  const configured = process.env.APP_ORIGIN ?? previewOrigin;
   if (!configured && process.env.NODE_ENV === "production") throw new Error("APP_ORIGIN is required for production metadata.");
   const url = new URL(configured ?? "http://localhost:3000");
   if (process.env.NODE_ENV === "production" && url.protocol !== "https:") throw new Error("APP_ORIGIN must be HTTPS in production.");

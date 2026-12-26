@@ -35,7 +35,7 @@ After the owner confirms the exact UTC instant, set both `RAMADAN_UNLOCK_AT` and
 
 ### Bilingual SEO review gate (2026-12-26)
 
-The local build passed lint, typecheck, 32 unit tests, and the production build using a placeholder HTTPS `APP_ORIGIN`. HTTP inspection confirmed the two landing languages, self-canonical URLs, reciprocal alternates, localized Open Graph/Twitter images, `noindex` on utility pages, `no-store` and `no-referrer` on recovery confirmation, sitemap/robots responses, and real 404 status for invalid street slugs. No production or staging deployment was performed.
+The local build passed lint, typecheck, 33 unit tests, and the production build using a placeholder HTTPS `APP_ORIGIN`. Preview builds use the generated `VERCEL_URL` when `APP_ORIGIN` is absent; production still requires its configured HTTPS `APP_ORIGIN`. HTTP inspection confirmed the two landing languages, self-canonical URLs, reciprocal alternates, localized Open Graph/Twitter images, `noindex` on utility pages, `no-store` and `no-referrer` on recovery confirmation, sitemap/robots responses, and real 404 status for invalid street slugs. No production or staging deployment was performed.
 
 Before release, review mobile and desktop layouts and keyboard flows in a working browser, verify real email delivery and one-use recovery against a disposable staging database, and inspect WhatsApp/social previews on a reachable staging host. Next.js 16.5.3 currently emits an error-shell HTML document for a server-thrown dynamic-street 404; it has the correct status and `noindex`, but the root `<html>` lacks locale `lang`/`dir` until client rendering. Resolve or accept this limitation at the quality gate. Decide explicitly whether public streets may ever be indexed.
 
