@@ -3,7 +3,7 @@
 import { localePath } from "@/lib/i18n";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import SceneExperience from "@/components/scene/SceneExperience";
 import type { OwnerMessage } from "@/lib/demo/public-street";
 import { ResponsiveDialog } from "./ResponsiveDialog";
@@ -45,11 +45,11 @@ export function OwnerDashboard({
   const [customizationPending, setCustomizationPending] = useState(false);
   const customizationTrigger = useRef<HTMLButtonElement | null>(null);
 
-  const closeCustomization = (restore = true) => {
+  const closeCustomization = useCallback((restore = true) => {
     if (restore) setCustomization(savedCustomization);
     setCustomizationOpen(false);
     window.requestAnimationFrame(() => customizationTrigger.current?.focus());
-  };
+  }, [savedCustomization]);
   const publicUrl = usePublicUrl(localePath(locale, `/s/${publicSlug}`));
 
   useEffect(() => {
@@ -82,7 +82,7 @@ export function OwnerDashboard({
     window.addEventListener("keydown", closeOnEscape);
     window.setTimeout(() => document.querySelector<HTMLSelectElement>(".customization-panel select")?.focus(), 0);
     return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [customizationOpen, savedCustomization]);
+  }, [closeCustomization, customizationOpen]);
 
   const openMessage = async (message: OwnerMessage) => {
     setActiveMessage(message);
