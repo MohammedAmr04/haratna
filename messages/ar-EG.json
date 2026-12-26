@@ -262,6 +262,7 @@
     "audio-picker": "أصوات رمضان",
     "audio-panel": "مشغل أصوات رمضان",
     "audio-choose-track": "اختيار الصوت",
-    "audio-browser-unsupported": "المتصفح لا يدعم تشغيل الصوت."
+    "audio-browser-unsupported": "المتصفح لا يدعم تشغيل الصوت.",
+    "audio-no-sound": "عندي صداع دلوقتي"
   }
 }

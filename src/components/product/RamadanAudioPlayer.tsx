@@ -1,60 +1,78 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-
-const tracks = [
-  {
-    title: "أهو جيه يا ولاد",
-    file: "اهو جيه ياولاد - الفيديو الاصلى -  احلى اغانى رمضان(MP3_70K).mp3",
-  },
-  {
-    title: "رمضان أهلا — النقشبندي",
-    file: "رمضان أهلا - النقشبندي (جودة عالية)(MP3_70K).mp3",
-  },
-  {
-    title: "مرحب شهر الصوم",
-    file: "مرحب شهر الصوم(MP3_70K).mp3",
-  },
-].map((track) => ({ ...track, src: `/audio/${encodeURIComponent(track.file)}` }));
+import {
+  NO_RAMADAN_AUDIO_CHOICE,
+  RAMADAN_AUDIO_TRACKS,
+  type RamadanAudioChoice,
+} from "@/lib/ramadan-audio";
+import { useRamadanAudio } from "./RamadanAudioProvider";
 
 export function RamadanAudioPlayer() {
   const t = useTranslations("copy");
+  const { choice, selectChoice, resumePlayback } = useRamadanAudio();
   const [isOpen, setIsOpen] = useState(false);
-  const [selectedTrack, setSelectedTrack] = useState(tracks[2]);
-  const id = useId();
-  const selectId = `${id}-track`;
-  const panelId = `${id}-panel`;
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
+  const options: { id: RamadanAudioChoice; title: string }[] = [
+    ...RAMADAN_AUDIO_TRACKS.map((track) => ({ id: track.id, title: track.title })),
+    { id: NO_RAMADAN_AUDIO_CHOICE, title: t("audio-no-sound") },
+  ];
 
   return (
     <div className="ramadan-audio">
       <button
-        className="ramadan-audio-toggle"
+        ref={buttonRef}
+        className={`ramadan-audio-toggle${choice === NO_RAMADAN_AUDIO_CHOICE ? " ramadan-audio-muted" : ""}`}
         type="button"
+        aria-label={t("audio-picker")}
         aria-expanded={isOpen}
         aria-controls={panelId}
-        onClick={() => setIsOpen((open) => !open)}
+        onClick={() => {
+          resumePlayback();
+          setIsOpen((open) => !open);
+        }}
       >
-        <span aria-hidden="true">♫</span>
-        <span>{t("audio-picker")}</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M3 9v6h4l5 4V5L7 9H3Z" />
+          {choice === NO_RAMADAN_AUDIO_CHOICE ? (
+            <path d="m16 9 5 6m0-6-5 6" />
+          ) : (
+            <path d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12" />
+          )}
+        </svg>
       </button>
-      <section className="ramadan-audio-panel" id={panelId} aria-label={t("audio-panel")} hidden={!isOpen}>
-          <label htmlFor={selectId}>{t("audio-choose-track")}</label>
-          <select
-            id={selectId}
-            value={selectedTrack.src}
-            onChange={(event) => {
-              const nextTrack = tracks.find((track) => track.src === event.target.value);
-              if (nextTrack) setSelectedTrack(nextTrack);
-            }}
-          >
-            {tracks.map((track) => (
-              <option key={track.src} value={track.src}>{track.title}</option>
-            ))}
-          </select>
-          <audio key={selectedTrack.src} controls preload="none" src={selectedTrack.src}>
-            {t("audio-browser-unsupported")}
-          </audio>
+      <section
+        className="ramadan-audio-panel"
+        id={panelId}
+        aria-label={t("audio-panel")}
+        hidden={!isOpen}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            setIsOpen(false);
+            buttonRef.current?.focus();
+          }
+        }}
+      >
+        <h2>{t("audio-choose-track")}</h2>
+        <div className="ramadan-audio-options">
+          {options.map((option) => (
+            <button
+              className="ramadan-audio-option"
+              key={option.id}
+              type="button"
+              aria-pressed={choice === option.id}
+              onClick={() => {
+                selectChoice(option.id);
+                setIsOpen(false);
+              }}
+            >
+              <span>{option.title}</span>
+              <span aria-hidden="true" className="ramadan-audio-check">{choice === option.id ? "✓" : ""}</span>
+            </button>
+          ))}
+        </div>
       </section>
     </div>
   );

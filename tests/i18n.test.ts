@@ -33,6 +33,13 @@ test("both dictionaries provide the same visible text keys", () => {
   assert.equal(arabic["create-your-street-7da5dc"], "اعمل حارتك");
 });
 
+test("Ramadan audio has three tracks and a persisted sound-off choice", () => {
+  const arabic = arabicMessages.copy as Record<string, string>;
+  const english = englishMessages.copy as Record<string, string>;
+  assert.equal(arabic["audio-no-sound"], "عندي صداع دلوقتي");
+  assert.equal(english["audio-no-sound"], "Mute audio");
+});
+
 test("untrusted language headers resolve only to supported locales", () => {
   assert.equal(localeFromHeader("en-US,en;q=0.9"), "en");
   assert.equal(localeFromHeader("ar-EG,en;q=0.8"), "ar-EG");

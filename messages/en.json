@@ -262,6 +262,7 @@
     "audio-picker": "Ramadan sounds",
     "audio-panel": "Ramadan audio player",
     "audio-choose-track": "Choose a track",
-    "audio-browser-unsupported": "Your browser does not support audio playback."
+    "audio-browser-unsupported": "Your browser does not support audio playback.",
+    "audio-no-sound": "Mute audio"
   }
 }
