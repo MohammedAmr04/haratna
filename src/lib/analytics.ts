@@ -8,7 +8,7 @@ export type AnalyticsEvent =
   | { name: "street_created"; properties: Record<string, never> }
   | { name: "share_clicked"; properties: { channel: "native_share" | "clipboard"; surface: "created_street" | "public_street" } }
   | { name: "street_visited"; properties: Record<string, never> }
-  | { name: "scene_interacted"; properties: { input: "drag" | "button" } }
+  | { name: "scene_interacted"; properties: { input: "drag" | "keyboard" } }
   | { name: "decoration_started"; properties: { surface: "public_street" } }
   | { name: "decoration_selected"; properties: { type: OrnamentType; color: AnalyticsDecorationColor } }
   | { name: "decoration_submitted"; properties: { type: OrnamentType; color: AnalyticsDecorationColor } };

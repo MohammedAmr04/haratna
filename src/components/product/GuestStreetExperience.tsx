@@ -16,7 +16,7 @@ import { useLocale, useTranslations } from "next-intl";
 const ornamentTypes: { value: OrnamentType; label: string; enLabel: string; mark: string }[] = [
   { value: "lantern", label: "فانوس", enLabel: "Lantern", mark: "♙" },
   { value: "crescent", label: "هلال", enLabel: "Crescent", mark: "☾" },
-  { value: "star", label: "نجمة", enLabel: "Star", mark: "✦" },
+  { value: "star", label: "نجمة", enLabel: "Star", mark: "★" },
   { value: "bunting", label: "زينة", enLabel: "Bunting", mark: "⚑" },
   { value: "heart", label: "قلب", enLabel: "Heart", mark: "♥" },
   { value: "drum", label: "طبلة", enLabel: "Drum", mark: "◉" },

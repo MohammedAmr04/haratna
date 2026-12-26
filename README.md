@@ -4,7 +4,7 @@
 
 A mobile-first Ramadan social web experience: create a miniature Egyptian street, share it, and let friends hang decorations containing private messages. Drag the street left/right to discover ornaments.
 
-The project includes the scene, product flows, server API and Prisma/PostgreSQL integration. Staging now runs on the Hostinger VPS, bound to localhost until a Haratna domain and HTTPS are configured. The target is Ramadan 2027.
+The project includes the scene, product flows, server API and Prisma/PostgreSQL integration. Production UI runs at [haratna.vercel.app](https://haratna.vercel.app); `/api/*` is routed to the Haratna service on the Hostinger VPS, with PostgreSQL kept on localhost. Transactional email uses Gmail SMTP from server-only settings. The target is Ramadan 2027.
 
 ## Start with Codex
 
@@ -30,6 +30,7 @@ The project includes the scene, product flows, server API and Prisma/PostgreSQL 
 | [SECURITY.md](docs/SECURITY.md) | Authentication, authorization, privacy and abuse controls |
 | [ANALYTICS.md](docs/ANALYTICS.md) | Events, funnels, success metrics |
 | [ROADMAP.md](docs/ROADMAP.md) | Milestones, testing and launch gates |
+| [RELEASE_RUNBOOK.md](docs/RELEASE_RUNBOOK.md) | Build steps, environment files, VPS release and rollback |
 
 ## Implementation prompts
 

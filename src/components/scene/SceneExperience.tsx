@@ -19,7 +19,7 @@ const SceneCanvas = dynamic(() => import("./StreetScene").then((module) => modul
 
 const ornamentChoices = [
   { label: "فانوس", enLabel: "Lantern", mark: "♙", className: "lantern", slot: "v1-rope-a-02" },
-  { label: "نجمة", enLabel: "Star", mark: "✦", className: "star", slot: "v1-rope-a-04" },
+  { label: "نجمة", enLabel: "Star", mark: "★", className: "star", slot: "v1-rope-a-04" },
   { label: "قلب", enLabel: "Heart", mark: "♥", className: "heart", slot: "v1-rope-a-06" },
   { label: "هلال", enLabel: "Crescent", mark: "☾", className: "crescent", slot: "v1-rope-a-08" },
   { label: "طبلة", enLabel: "Drum", mark: "◉", className: "drum", slot: "v1-rope-a-10" },
@@ -29,7 +29,7 @@ const ornamentChoices = [
 const ornamentLabel: Record<OrnamentType, { label: string; enLabel: string; mark: string; className: string }> = {
   lantern: { label: "فانوس", enLabel: "Lantern", mark: "♙", className: "lantern" },
   crescent: { label: "هلال", enLabel: "Crescent", mark: "☾", className: "crescent" },
-  star: { label: "نجمة", enLabel: "Star", mark: "✦", className: "star" },
+  star: { label: "نجمة", enLabel: "Star", mark: "★", className: "star" },
   bunting: { label: "زينة", enLabel: "Bunting", mark: "⚑", className: "bunting" },
   heart: { label: "قلب", enLabel: "Heart", mark: "♥", className: "heart" },
   drum: { label: "طبلة", enLabel: "Drum", mark: "◉", className: "drum" },
@@ -112,7 +112,7 @@ export default function SceneExperience({
 
       <section className="scene-card" aria-label={en ? `Interactive street of ${ownerName}` : `حارة ${ownerName} التفاعلية`}>
         <div className="scene-topline">
-          <div className="street-title"><span className="street-pin" aria-hidden="true">✦</span><span>{t("street-of-846307")} <bdi dir="auto">{ownerName}</bdi></span><span className="street-separator">·</span><span className="street-count">{new Intl.NumberFormat(locale).format(decorationCount)} {t("decorations-0a374f")}</span></div>
+          <div className="street-title"><span className="street-name">{t("street-of-846307")} <bdi dir="auto">{ownerName}</bdi></span><span className="street-count">{new Intl.NumberFormat(locale).format(decorationCount)} {t("decorations-0a374f")}</span></div>
           <div className="scene-top-actions">
             {mode === "showcase" && <button className="capacity-toggle" type="button" aria-pressed={fullCapacity} onClick={() => setFullCapacity((value) => !value)}>{fullCapacity ? t("normal-view-cf30c9") : t("fill-the-street-aa2749")}</button>}
             <span className="scene-season">{t("ramadan-nights-d97c0e")}</span>
@@ -136,16 +136,8 @@ export default function SceneExperience({
             />
           )}
           <div className="scene-vignette" aria-hidden="true" />
-          {mode === "owner" && <button className="customize-button" type="button" onClick={(event) => onCustomize?.(event.currentTarget)}>{t("customize-your-hara")} <span aria-hidden="true">✦</span></button>}
+          {mode === "owner" && <button className="customize-button" type="button" onClick={(event) => onCustomize?.(event.currentTarget)}>{t("customize-your-hara")}</button>}
           <div className="drag-hint"><span className="drag-arrows" aria-hidden="true">↔</span> {t("drag-to-explore-ccb71b")}</div>
-        </div>
-        <div className="scene-controls">
-          <div className="orbit-controls" aria-label={t("rotate-the-street-2c3848")}>
-            <button type="button" aria-label={t("rotate-right-b75f23")} onClick={() => window.dispatchEvent(new CustomEvent("scene-rotate", { detail: 0.55 }))}>←</button>
-            <button type="button" aria-label={t("reset-rotation-8a07f5")} onClick={() => window.dispatchEvent(new Event("scene-reset"))}><span aria-hidden="true">⟳</span></button>
-            <button type="button" aria-label={t("rotate-left-6f72f3")} onClick={() => window.dispatchEvent(new CustomEvent("scene-rotate", { detail: -0.55 }))}>→</button>
-          </div>
-          <span className="control-copy">{t("rotate-the-street-2c3848")}</span>
         </div>
       </section>
 
@@ -160,7 +152,7 @@ export default function SceneExperience({
 
       {mode === "guest" && (
         <div className="street-actions">
-          <button className="primary-button" type="button" onClick={() => selectOrnament("v1-rope-a-02")}>{t("hang-a-decoration-ceffee")} <span aria-hidden="true">✦</span></button>
+          <button className="primary-button" type="button" onClick={() => selectOrnament("v1-rope-a-02")}>{t("hang-a-decoration-ceffee")}</button>
           <Link className="secondary-link" href={localePath(locale, "/create")}>{t("create-your-own-street-951684")}</Link>
         </div>
       )}
@@ -169,7 +161,6 @@ export default function SceneExperience({
         <div className="dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeMessage(); }}>
           <section className="message-dialog" role="dialog" aria-modal="true" aria-labelledby="message-title" aria-describedby="message-body">
             <button className="dialog-close" ref={closeRef} onClick={closeMessage} aria-label={t("close-message-67a95a")}>×</button>
-            <span className="message-lantern" aria-hidden="true">✦</span>
             <p className="dialog-kicker">{t("sample-message-25ca5e")}</p>
             <h2 id="message-title">{t("ramadan-mubarak-amina-c418ef")}</h2>
             <p id="message-body">{t("wishing-you-bright-joyful-days-and-a-s-ff0203")}</p>
@@ -186,14 +177,13 @@ function ScenePoster({ label }: { label: string }) {
   const t = useTranslations("copy");
   return (
     <div className="scene-poster" role="img" aria-label={t("illustration-of-a-warmly-lit-egyptian--bff4b3")}>
-      <div className="poster-stars" aria-hidden="true">✦　　 ·　　✧　　　 ·　 ✦</div>
       <div className="poster-crescent" aria-hidden="true">☾</div>
       <div className="poster-roof poster-roof-a" />
       <div className="poster-roof poster-roof-b" />
       <div className="poster-house poster-house-a"><i /><i /><i /></div>
       <div className="poster-house poster-house-b"><i /><i /><i /></div>
       <div className="poster-house poster-house-c"><i /><i /></div>
-      <div className="poster-rope"><b>✦</b><b>♧</b><b>☾</b><b>♧</b><b>✦</b></div>
+      <div className="poster-rope"><b>♙</b><b>♧</b><b>☾</b><b>♧</b><b>♙</b></div>
       <div className="poster-ground" />
       <span className="poster-label">{label}</span>
     </div>

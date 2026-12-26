@@ -52,7 +52,7 @@ export function RecoveryFlow() {
       </div>
       {!sent ? (
         <form className="flow-card recovery-form" onSubmit={submit} noValidate>
-          <div className="demo-notice"><span aria-hidden="true">✦</span> {t("recovery-links-expire-and-can-be-used--4aed5c")}</div>
+        <div className="demo-notice">{t("recovery-links-expire-and-can-be-used--4aed5c")}</div>
           <label className="form-field">
             <span>{t("email-84add5")}</span>
             <input type="email" inputMode="email" autoComplete="email" dir="ltr" value={email} onChange={(event) => { setEmail(event.target.value); setError(""); }} aria-invalid={Boolean(error)} aria-describedby={error ? "recover-error" : "recover-help"} placeholder="name@example.com" />
@@ -119,7 +119,6 @@ export function RecoveryVerification() {
       return !result?.accessCode || window.confirm(t("your-new-code-won-t-appear-again-after-0136a5"));
     }}>
       <div className="flow-heading recovery-heading">
-        <span className="access-emblem" aria-hidden="true">✦</span>
         <h1>{result?.recovered ? t("your-new-code-is-ready-d13e50") : result?.verified ? t("email-verified-82f47c") : t("confirm-link-2cbe04")}</h1>
         <p>{result?.recovered ? <>{t("welcome-240b82")} <bdi dir="auto">{result.ownerName}</bdi>{t("save-your-new-code-somewhere-safe-444206")}</> : result?.verified ? t("you-can-now-recover-your-street-code-u-5dcc76") : t("we-ll-confirm-this-link-after-you-pres-37e721")}</p>
       </div>

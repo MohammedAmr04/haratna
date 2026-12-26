@@ -9,6 +9,7 @@ Always read this file and the assigned prompt. Read only the relevant docs:
 - UI/RTL: docs/DESIGN_SYSTEM.md.
 - 3D/interaction: docs/3D_SCENE.md.
 - Services/stack: docs/ARCHITECTURE.md; persistence: docs/DATABASE.md.
+- Build, deployment, release verification, and rollback: docs/RELEASE_RUNBOOK.md.
 - API: docs/API.md; all auth/data changes: docs/SECURITY.md.
 - Tracking: docs/ANALYTICS.md; phase gates: docs/ROADMAP.md.
 If documents conflict, stop and report the conflict rather than silently guessing. Approved user changes supersede old specs; update affected files together.
