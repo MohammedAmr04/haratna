@@ -38,7 +38,7 @@ Owner name + ornament count, large orbitable miniature, hint “اسحب يمي�
 Ornament picker as accessible bottom sheet on phone, dialog on desktop; visual preview for type/color, message and sender name, anonymous toggle, submit progress. Confirmation after send; no account wall.
 
 ### Owner street
-Same scene, owner-only status and actions: keep the full public street URL visible with copy and native share actions, message list, access/recovery settings and sign out. The customization action uses Egyptian Arabic copy (“ظبّط شكل حارتك”). Locked state displays countdown if confirmed, otherwise “الرسائل هتتفتح مع بداية رمضان”. After unlock, select decoration or list row; open a warm cream message card with sender (or “شخص مجهول”), message and close/delete actions.
+Same scene, owner-only status and actions: on desktop, keep the street scene in a left column and the owner dashboard in a separate scrollable right column; on mobile, stack the scene and dashboard so the page scrolls outside the canvas. Keep the full public street URL visible with copy and native share actions, message list, access/recovery settings and sign out. The customization action uses neutral Egyptian Arabic copy (“تعديل شكل الحارة”) below the “لفّ في حارتك” hint. Locked state displays countdown if confirmed, otherwise “الرسائل هتتفتح مع بداية رمضان”. After unlock, select decoration or list row; open a warm cream message card with sender (or “شخص مجهول”), message and close/delete actions.
 
 ### Access & recovery
 Accept the public slug (or a pasted street link) and private access code. Keep the two fields compact, support paste, explain that the code is private, and offer email recovery. Neutral recovery confirmation; no email enumeration.

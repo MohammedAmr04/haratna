@@ -17,7 +17,7 @@
 | FR-06 | Decoration | Choose allowed type and palette color; preview; sender name or anonymous, message (1–500 chars), confirmation; server chooses next slot atomically; update count/scene on success. |
 | FR-07 | Access code | Enter the public slug or paste the public street link with the private eight-character code on /access; normalize and verify on server; generic failure, durable throttling, secure session cookie. The public slug is not secret. Successful access routes to /my-street. |
 | FR-08 | Email verification/recovery | Optional email confirmation; verified email can request one-time recovery link; generic responses; confirm before token redemption, then session and new code if rotating. Unverified email cannot recover. |
-| FR-09 | Owner view | Owner can see count, scene, share link and lock/unlock status; no secret code reread; locked state shows countdown or date pending. |
+| FR-09 | Owner view | Owner can see count, scene, persistent public share link and lock/unlock status; on desktop the scene stays in a left column and the dashboard scrolls independently on the right; no secret code reread; locked state shows countdown or date pending. |
 | FR-10 | Reveal | Server controls UTC unlock. Before unlock, messages and sender names absent; afterward tapping ornament or list entry opens same message, read status persisted. |
 | FR-11 | Remove/report | Owner can remove an ornament/message after confirming; deletion authorized and frees its slot; report contact/flow available; messages never publicly displayed. |
 | FR-12 | Fallback | If WebGL unavailable, scene fails or device has reduced motion, provide pleasant static/free-motion alternative with decoration list and same actionable flows. |
