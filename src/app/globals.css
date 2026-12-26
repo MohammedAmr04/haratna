@@ -333,6 +333,16 @@ html[lang="en"] .scene-season { direction: ltr; }
 }
 .scene-experience .landing-quiet-links a { min-height: 44px; display: inline-flex; align-items: center; }
 .owner-content { position: relative; z-index: 1; }
+.owner-dashboard-layout { min-height: 100svh; }
+@media (min-width: 760px) {
+  .owner-dashboard-layout { min-height: 100svh; display: grid; grid-template-columns: minmax(320px, 42vw) minmax(0, 1fr); direction: ltr; }
+  .owner-dashboard-layout > .scene-experience { grid-column: 1; grid-row: 1; width: 100%; height: 100svh; min-height: 100svh; direction: rtl; }
+  .owner-dashboard-layout > .owner-content { grid-column: 2; grid-row: 1; width: min(calc(100% - 48px), 780px); height: 100svh; margin: 0 auto; padding: 20px 0 38px; overflow-y: auto; overscroll-behavior: contain; direction: rtl; }
+  .owner-dashboard-layout .scene-mode-owner .intro { display: none; }
+  .owner-dashboard-layout .scene-mode-owner .drag-hint { bottom: 132px; }
+  .owner-dashboard-layout .scene-mode-owner .customize-button { top: auto; left: 50%; inset-inline-end: auto; bottom: calc(72px + env(safe-area-inset-bottom)); transform: translateX(-50%); }
+  .owner-dashboard-layout .scene-mode-owner .ornament-strip { max-width: calc(100% - 32px); }
+}
 @keyframes scene-arrive { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
 
 @media (max-width: 650px) {

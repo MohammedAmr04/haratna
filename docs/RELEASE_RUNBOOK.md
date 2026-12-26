@@ -6,7 +6,7 @@ Status: **Haratna V2 is deployed.** This runbook records the repeatable local bu
 
 Production has two targets:
 
-- **Frontend:** Vercel project `haratna`, production branch `main`. `https://haratna.vercel.app` is the public shortcut; the current Vercel `APP_ORIGIN` is `https://haratna-mohammed-amrs-projects-ec585ec3.vercel.app`, which currently supplies canonical metadata. `/api/*` rewrites to the VPS API. Keep the VPS and Vercel env snapshots separate because their `APP_ORIGIN` values differ; align them in a later reviewed configuration change.
+- **Frontend:** Vercel project `haratna`, production branch `main`, canonical `APP_ORIGIN=https://haratna.vercel.app`. Use this public origin for share links and canonical metadata. `/api/*` rewrites to the VPS API.
 - **API and database:** Hostinger VPS, systemd unit `haratna.service`, working directory `/opt/haratna/app`, listening on `127.0.0.1:3011`. PostgreSQL stays on localhost. The live database is currently named `haratna_staging`; treat it as production data and never use it for test writes.
 
 The live service reads secrets from `/etc/haratna/haratna.env`. `.env.example` is the complete tracked variable-name inventory and contains placeholders only. A private local snapshot is stored at `~/.config/haratna/.env` with mode `600`; it is outside the repository and is not auto-loaded by Next.js. Keep it private, do not print it, and refresh it only after an approved secret change. Vercel's environment variables remain managed in Vercel.
@@ -21,10 +21,10 @@ npm run lint
 npm run typecheck
 npm test
 npx prisma validate
-APP_ORIGIN=https://haratna-mohammed-amrs-projects-ec585ec3.vercel.app npm run build
+APP_ORIGIN=https://haratna.vercel.app npm run build
 ```
 
-`npm run build` runs `prisma generate` followed by `next build`. The explicit HTTPS `APP_ORIGIN` is required for production metadata when building outside Vercel. Do not place production `DATABASE_URL` or Gmail credentials in a root `.env`; local development uses `.env.development.local` and a development database.
+`npm run build` runs `prisma generate` followed by `next build`. The explicit HTTPS `APP_ORIGIN` is required for production metadata when building outside Vercel. The Vercel production setting and VPS service config must use the same public origin. Do not place production `DATABASE_URL` or Gmail credentials in a root `.env`; local development uses `.env.development.local` and a development database.
 
 ## Hostinger API build and release
 

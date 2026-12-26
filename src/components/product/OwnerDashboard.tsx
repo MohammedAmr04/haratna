@@ -146,7 +146,7 @@ export function OwnerDashboard({
     : t("messages-stay-hidden-until-the-ramadan-95f076");
 
   return (
-    <>
+    <div className="owner-dashboard-layout">
       <SceneExperience mode="owner" ownerName={ownerName} decorationCount={decorationCount} ornaments={messages} customization={customization} onCustomize={(trigger) => { customizationTrigger.current = trigger; setCustomizationOpen(true); }} onDecorationSelect={(slotId) => {
         const message = messages.find((item) => item.slotId === slotId);
         if (message) void openMessage(message);
@@ -221,6 +221,6 @@ export function OwnerDashboard({
         <p className="owner-private-message" dir="auto">{activeMessage.message}</p>
         <button type="button" className="danger-link" onClick={() => void removeMessage()} disabled={pending}>{t("delete-decoration-and-message-cd95ec")}</button>
       </ResponsiveDialog>}
-    </>
+    </div>
   );
 }
