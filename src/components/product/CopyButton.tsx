@@ -2,12 +2,10 @@
 
 import { useState } from "react";
 import { track } from "@/lib/analytics";
-import { translate } from "@/lib/i18n";
-import { useLocale } from "@/lib/i18n/use-locale";
+import { useTranslations } from "next-intl";
 
 export function CopyButton({ value, label, copiedLabel }: { value: string; label: string; copiedLabel?: string }) {
-  const locale = useLocale();
-  const t = (ar: string, en: string) => translate(locale, ar, en);
+  const t = useTranslations("copy");
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -25,21 +23,20 @@ export function CopyButton({ value, label, copiedLabel }: { value: string; label
 
   return (
     <div className="copy-action">
-      <button type="button" className="copy-button" onClick={copy}>{copied ? copiedLabel ?? t("اتنسخ", "Copied") : label}</button>
-      <span className="copy-feedback" role="status" aria-live="polite">{failed ? t("النسخ مش متاح هنا. حدّد القيمة وانسخها.", "Copying isn't available here. Select the value and copy it manually.") : copied ? t("تم النسخ.", "Copied.") : ""}</span>
+      <button type="button" className="copy-button" onClick={copy}>{copied ? copiedLabel ?? t("copied-8e3df4") : label}</button>
+      <span className="copy-feedback" role="status" aria-live="polite">{failed ? t("copying-isn-t-available-here-select-th-e0d2bb") : copied ? t("copied-dd2ce2") : ""}</span>
     </div>
   );
 }
 
 export function SharePublicLink({ url, surface }: { url: string; surface?: "created_street" | "public_street" }) {
-  const locale = useLocale();
-  const t = (ar: string, en: string) => translate(locale, ar, en);
+  const t = useTranslations("copy");
   const [status, setStatus] = useState<"idle" | "shared" | "copied" | "failed">("idle");
   const share = async () => {
     try {
       if (navigator.share) {
         if (surface) track({ name: "share_clicked", properties: { channel: "native_share", surface } });
-        await navigator.share({ title: t("حارة مستنية زينتك | حارتنا", "A street awaits your decoration | Haratna"), text: t("تعالى نوّر الحارة بزينة ورسالة حلوة", "Brighten this Ramadan street with a decoration and a kind private message."), url });
+        await navigator.share({ title: t("a-street-awaits-your-decoration-haratn-4d3806"), text: t("brighten-this-ramadan-street-with-a-de-ac7c86"), url });
         setStatus("shared");
         return;
       }
@@ -52,5 +49,5 @@ export function SharePublicLink({ url, surface }: { url: string; surface?: "crea
     }
   };
 
-  return <div className="share-action"><button type="button" className="share-button" onClick={share}>{t("شارك الحارة", "Share street")}</button><span className="copy-feedback" role="status" aria-live="polite">{status === "shared" ? t("اتشاركت الحارة.", "Street shared.") : status === "copied" ? t("الرابط اتنسخ.", "Link copied.") : status === "failed" ? t("انسخ الرابط الظاهر هنا.", "Copy the link shown here.") : ""}</span>{status === "failed" && <input className="share-fallback-url" readOnly aria-label={t("رابط الحارة العام للنسخ", "Public street link to copy")} value={url} dir="ltr" onFocus={(event) => event.currentTarget.select()} />}</div>;
+  return <div className="share-action"><button type="button" className="share-button" onClick={share}>{t("share-street-b658d6")}</button><span className="copy-feedback" role="status" aria-live="polite">{status === "shared" ? t("street-shared-33f33e") : status === "copied" ? t("link-copied-ed1ed2") : status === "failed" ? t("copy-the-link-shown-here-690846") : ""}</span>{status === "failed" && <input className="share-fallback-url" readOnly aria-label={t("public-street-link-to-copy-a0b67d")} value={url} dir="ltr" onFocus={(event) => event.currentTarget.select()} />}</div>;
 }

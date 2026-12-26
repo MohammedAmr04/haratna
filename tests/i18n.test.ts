@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { localeFromHeader, localeFromPath, localePath, getMessages, publicUrl } from "../src/lib/i18n";
+import { localeFromHeader, localeFromPath, localePath, publicUrl } from "../src/lib/i18n";
+import arabicMessages from "../messages/ar-EG.json";
+import englishMessages from "../messages/en.json";
 import { oneTimeEmailContent } from "../src/lib/server/email-content";
 import { parseRecoveryLink } from "../src/lib/i18n/recovery-link";
 
@@ -23,11 +25,12 @@ test("locale detection defaults unknown paths to Arabic", () => {
 });
 
 test("both dictionaries provide the same visible text keys", () => {
-  const arabic = getMessages("ar-EG");
-  const english = getMessages("en");
+  const arabic = arabicMessages.copy;
+  const english = englishMessages.copy;
   assert.deepEqual(Object.keys(english).sort(), Object.keys(arabic).sort());
-  assert.equal(english.createButton, "Create your street");
-  assert.equal(arabic.createButton, "اعمل حارتك");
+  assert.ok(Object.keys(english).length > 200);
+  assert.equal(english["create-your-street-7da5dc"], "Create your street");
+  assert.equal(arabic["create-your-street-7da5dc"], "اعمل حارتك");
 });
 
 test("untrusted language headers resolve only to supported locales", () => {

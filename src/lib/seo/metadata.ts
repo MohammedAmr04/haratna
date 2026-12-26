@@ -1,27 +1,17 @@
 import type { Metadata, MetadataRoute } from "next";
 import { localePath, type Locale } from "../i18n";
+import { messageFor, type MessageKey } from "../i18n/messages";
 
 export type PageKind = "home" | "create" | "street" | "access" | "recover" | "verify" | "owner";
 
-const copy: Record<Locale, Record<PageKind, { title: string; description: string }>> = {
-  "ar-EG": {
-    home: { title: "حارتنا — رمضان بيحلى بناسه", description: "اعمل حارتك الرمضانية المصرية، شارك رابطها مع أصحابك، وخليهم ينوّروها بزينة ورسائل خاصة." },
-    create: { title: "اعمل حارتك | حارتنا", description: "ابدأ حارتك الرمضانية وشاركها مع أصحابك." },
-    street: { title: "حارة مستنيا زينتك | حارتنا", description: "ادخل الحارة، اختار زينة وسيب كلمة حلوة لصاحبها في رمضان. رسالتك بتفضل خاصة." },
-    access: { title: "ادخل بكود حارتك | حارتنا", description: "ادخل إلى حارتك باستخدام كودك الخاص." },
-    recover: { title: "استعادة كود الحارة | حارتنا", description: "اطلب رابط استعادة كود حارتك من إيميلك المؤكد." },
-    verify: { title: "تأكيد الرابط | حارتنا", description: "أكد رابط إيميل حارتك أو استعادة الكود." },
-    owner: { title: "لوحة حارتك | حارتنا", description: "إدارة حارتك ورسائلك الخاصة." },
-  },
-  en: {
-    home: { title: "Haratna — Ramadan is brighter together", description: "Create an Egyptian Ramadan street, share it with friends, and brighten it with decorations and private messages." },
-    create: { title: "Create your street | Haratna", description: "Start your Ramadan street and share it with friends." },
-    street: { title: "A street awaits your decoration | Haratna", description: "Visit this Ramadan street, choose a decoration, and leave a kind private message for its owner." },
-    access: { title: "Enter your street code | Haratna", description: "Return to your street using your private access code." },
-    recover: { title: "Recover your street code | Haratna", description: "Request a recovery link from your verified email." },
-    verify: { title: "Confirm your link | Haratna", description: "Confirm your street email or code recovery link." },
-    owner: { title: "Your street dashboard | Haratna", description: "Manage your street and private messages." },
-  },
+const seoKeys: Record<PageKind, [MessageKey, MessageKey]> = {
+  home: ["seo-home-title", "seo-home-description"],
+  create: ["seo-create-title", "seo-create-description"],
+  street: ["seo-street-title", "seo-street-description"],
+  access: ["seo-access-title", "seo-access-description"],
+  recover: ["seo-recover-title", "seo-recover-description"],
+  verify: ["seo-verify-title", "seo-verify-description"],
+  owner: ["seo-owner-title", "seo-owner-description"],
 };
 
 export function siteOrigin(): string {
@@ -37,7 +27,9 @@ export function buildPageMetadata({ locale, kind, origin, slug }: { locale: Loca
   const path = kind === "home" ? "/" : kind === "street" && slug ? `/s/${encodeURIComponent(slug)}` : kind === "verify" ? "/recover/verify" : kind === "owner" ? "/my-street" : `/${kind}`;
   const url = new URL(localePath(locale, path), origin).toString();
   const imageUrl = new URL(locale === "en" ? "/og-en.png" : "/og-ar.png", origin).toString();
-  const { title, description } = copy[locale][kind];
+  const [titleKey, descriptionKey] = seoKeys[kind];
+  const title = messageFor(locale, titleKey);
+  const description = messageFor(locale, descriptionKey);
   const indexable = kind === "home";
   const metadata = {
     title,
@@ -51,7 +43,7 @@ export function buildPageMetadata({ locale, kind, origin, slug }: { locale: Loca
       title,
       description,
       url,
-      images: [{ url: imageUrl, width: 1200, height: 630, alt: locale === "en" ? "Haratna's Egyptian Ramadan street with lanterns and festive bunting" : "حارة مصرية رمضانية مزينة بالفوانيس والزينة" }],
+      images: [{ url: imageUrl, width: 1200, height: 630, alt: messageFor(locale, "seo-og-alt") }],
     },
     twitter: { card: "summary_large_image" as const, title, description, images: [imageUrl] },
   };

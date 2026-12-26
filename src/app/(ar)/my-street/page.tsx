@@ -5,6 +5,7 @@ import { OwnerDashboard } from "@/components/product/OwnerDashboard";
 import { backendApiUrl } from "@/lib/server/backend-api";
 import { sessionCookieName } from "@/lib/server/http";
 import { localePath, type Locale } from "@/lib/i18n";
+import { messageFor } from "@/lib/i18n/messages";
 import { buildPageMetadata, siteOrigin } from "@/lib/seo/metadata";
 
 export const metadata = buildPageMetadata({ locale: "ar-EG", kind: "owner", origin: siteOrigin() });
@@ -60,5 +61,5 @@ export default function OwnerStreetPage() {
 }
 
 function UnavailableOwnerPage({ locale }: { locale: Locale }) {
-  return <main className="product-shell"><section className="neutral-confirmation" role="alert"><strong>{locale === "en" ? "We can't open your street dashboard right now." : "مش قادرين نفتح لوحة الحارة دلوقتي."}</strong><span>{locale === "en" ? "Please try again soon." : "حاولي تاني بعد شوية."}</span><Link className="primary-button" href={localePath(locale, "/access")}>{locale === "en" ? "Back to access" : "ارجعي للدخول"}</Link></section></main>;
+  return <main className="product-shell"><section className="neutral-confirmation" role="alert"><strong>{messageFor(locale, "server-owner-error-title")}</strong><span>{messageFor(locale, "server-owner-error-body")}</span><Link className="primary-button" href={localePath(locale, "/access")}>{messageFor(locale, "server-access")}</Link></section></main>;
 }

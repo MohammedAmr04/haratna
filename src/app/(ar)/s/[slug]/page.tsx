@@ -5,6 +5,7 @@ import type { PublicStreet } from "@/lib/demo/public-street";
 import { backendApiUrl } from "@/lib/server/backend-api";
 import { localePath, type Locale } from "@/lib/i18n";
 import { buildPageMetadata, siteOrigin } from "@/lib/seo/metadata";
+import { messageFor } from "@/lib/i18n/messages";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -38,5 +39,5 @@ export default function PublicStreetPage({ params }: { params: Promise<{ slug: s
 }
 
 function Unavailable({ locale }: { locale: Locale }) {
-  return <main className="product-shell"><section className="neutral-confirmation" role="alert"><strong>{locale === "en" ? "We can't open this street right now." : "مش قادرين نفتح الحارة دلوقتي."}</strong><span>{locale === "en" ? "Please try again soon." : "جربي تاني بعد شوية."}</span><Link className="primary-button" href={localePath(locale, "/")}>{locale === "en" ? "Back to home" : "ارجعي للرئيسية"}</Link></section></main>;
+  return <main className="product-shell"><section className="neutral-confirmation" role="alert"><strong>{messageFor(locale, "server-street-error-title")}</strong><span>{messageFor(locale, "server-street-error-body")}</span><Link className="primary-button" href={localePath(locale, "/")}>{messageFor(locale, "server-home")}</Link></section></main>;
 }

@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { AnalyticsConsent } from "@/components/product/AnalyticsConsent";
 import { PublicOriginProvider } from "@/components/product/PublicOriginProvider";
+import { NextIntlClientProvider } from "next-intl";
+import messages from "../../../messages/en.json";
 import { siteOrigin } from "@/lib/seo/metadata";
 import "../globals.css";
 
@@ -15,5 +17,5 @@ export const viewport: Viewport = {
 };
 
 export default function EnglishLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en" dir="ltr"><body><PublicOriginProvider origin={siteOrigin()}>{children}<AnalyticsConsent /></PublicOriginProvider></body></html>;
+  return <html lang="en" dir="ltr"><body><NextIntlClientProvider locale="en" messages={messages}><PublicOriginProvider origin={siteOrigin()}>{children}<AnalyticsConsent /></PublicOriginProvider></NextIntlClientProvider></body></html>;
 }

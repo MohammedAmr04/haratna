@@ -1,13 +1,14 @@
 "use client";
 
+import { localePath } from "@/lib/i18n";
+
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { PublicDecoration } from "@/lib/demo/public-street";
 import type { OrnamentType } from "@/lib/scene/slots";
 import { SiteHeader } from "@/components/product/SiteHeader";
-import { localePath, translate } from "@/lib/i18n";
-import { useLocale } from "@/lib/i18n/use-locale";
+import { useLocale, useTranslations } from "next-intl";
 
 const SceneCanvas = dynamic(() => import("./StreetScene").then((module) => module.StreetScene), {
   ssr: false,
@@ -50,8 +51,8 @@ export default function SceneExperience({
   onLanguageSwitch?: () => boolean;
 }) {
   const locale = useLocale();
+  const t = useTranslations("copy");
   const en = locale === "en";
-  const t = (ar: string, english: string) => translate(locale, ar, english);
   const [messageOpen, setMessageOpen] = useState(false);
   const [webglAvailable, setWebglAvailable] = useState<boolean | null>(null);
   const [retryKey, setRetryKey] = useState(0);
@@ -81,40 +82,40 @@ export default function SceneExperience({
   const visibleOrnaments = mode === "owner" ? (ornaments ?? []).map((item) => ({ ...ornamentLabel[item.type], slot: item.slotId })) : ornamentChoices;
 
   const introCopy = mode === "guest"
-    ? t("اختار زينة وسيب لصاحبة الحارة كلمة حلوة.", "Choose a decoration and leave a kind message for the street's owner.")
+    ? t("choose-a-decoration-and-leave-a-kind-m-1f7267")
     : mode === "owner"
-      ? t("لفّ في حارتك وشوف قد إيه بقت منوّرة.", "Look around your street and see how bright it has become.")
-      : t("اعمل حارتك الرمضانية، شارك رابطها مع أصحابك، وخليهم يعلّقوا زينة برسائل خاصة.", "Explore the street, then create your own and invite friends to decorate it with private messages.");
+      ? t("look-around-your-street-and-see-how-br-b56b8c")
+      : t("explore-the-street-then-create-your-ow-bae5b6");
 
   return (
     <main className={`page-shell scene-experience scene-mode-${mode}`}>
       <SiteHeader onLanguageSwitch={onLanguageSwitch} />
 
       <section className="intro" id="home">
-        <p className="eyebrow"><span /> {t("ليلة من ليالي حارتنا", "A Ramadan night in our street")} <span /></p>
-        <h1>{mode === "showcase" ? t("كل زينة وراها حكاية", "Every decoration tells a story") : mode === "guest" ? <>{t("حارة", "The street of")} <bdi dir="auto">{ownerName}</bdi> {t("مستنياك", "is waiting for you")}</> : <>{t("حارتك بتكبر بمحبتهم يا", "Your street shines brighter with friends,")} <bdi dir="auto">{ownerName}</bdi></>}</h1>
+        <p className="eyebrow"><span /> {t("a-ramadan-night-in-our-street-1386cc")} <span /></p>
+        <h1>{mode === "showcase" ? t("every-decoration-tells-a-story-19c1a8") : mode === "guest" ? <>{t("the-street-of-bc1ec3")} <bdi dir="auto">{ownerName}</bdi> {t("is-waiting-for-you-dc3fcf")}</> : <>{t("your-street-shines-brighter-with-frien-90bf66")} <bdi dir="auto">{ownerName}</bdi></>}</h1>
         <p className="intro-copy">{introCopy}</p>
         {mode === "showcase" && (
           <div className="landing-actions">
-            <Link className="primary-button" href={localePath(locale, "/create")}>{t("اعمل حارتك", "Create your street")} <span aria-hidden="true">←</span></Link>
-            <Link className="secondary-link" href={localePath(locale, "/access")}>{t("عندك حارة؟ ادخل بكودك", "Have a street? Enter your code")}</Link>
+            <Link className="primary-button" href={localePath(locale, "/create")}>{t("create-your-street-7da5dc")} <span aria-hidden="true">←</span></Link>
+            <Link className="secondary-link" href={localePath(locale, "/access")}>{t("have-a-street-enter-your-code-40d478")}</Link>
           </div>
         )}
       </section>
 
       <section className="scene-card" aria-label={en ? `Interactive street of ${ownerName}` : `حارة ${ownerName} التفاعلية`}>
         <div className="scene-topline">
-          <div className="street-title"><span className="street-pin" aria-hidden="true">✦</span><span>{t("حارة", "Street of")} <bdi dir="auto">{ownerName}</bdi></span><span className="street-separator">·</span><span className="street-count">{new Intl.NumberFormat(locale).format(decorationCount)} {t("زينات", "decorations")}</span></div>
+          <div className="street-title"><span className="street-pin" aria-hidden="true">✦</span><span>{t("street-of-846307")} <bdi dir="auto">{ownerName}</bdi></span><span className="street-separator">·</span><span className="street-count">{new Intl.NumberFormat(locale).format(decorationCount)} {t("decorations-0a374f")}</span></div>
           <div className="scene-top-actions">
-            {mode === "showcase" && <button className="capacity-toggle" type="button" aria-pressed={fullCapacity} onClick={() => setFullCapacity((value) => !value)}>{fullCapacity ? t("عرض عادي", "Normal view") : t("املا الحارة", "Fill the street")}</button>}
-            <span className="scene-season">{t("ليالي رمضان", "Ramadan nights")}</span>
+            {mode === "showcase" && <button className="capacity-toggle" type="button" aria-pressed={fullCapacity} onClick={() => setFullCapacity((value) => !value)}>{fullCapacity ? t("normal-view-cf30c9") : t("fill-the-street-aa2749")}</button>}
+            <span className="scene-season">{t("ramadan-nights-d97c0e")}</span>
           </div>
         </div>
         <div className="canvas-stage">
           {webglAvailable === false ? (
             <div className="fallback-wrap">
               <ScenePoster label="" />
-              <div className="fallback-message"><span className="fallback-glyph">☾</span><strong>{t("الحارة مستنياك", "The street is waiting")}</strong><span>{t("المتصفح ده مشغّلش المشهد التفاعلي، بس تقدر تشوف الزينة من هنا.", "Your browser couldn't load the interactive scene, but you can still see the decorations here.")}</span><button type="button" onClick={() => { setWebglAvailable(true); setRetryKey((key) => key + 1); }}>{t("جرّب تاني", "Try again")}</button></div>
+              <div className="fallback-message"><span className="fallback-glyph">☾</span><strong>{t("the-street-is-waiting-7afc26")}</strong><span>{t("your-browser-couldn-t-load-the-interac-fefc07")}</span><button type="button" onClick={() => { setWebglAvailable(true); setRetryKey((key) => key + 1); }}>{t("try-again-042c86")}</button></div>
             </div>
           ) : (
             <SceneCanvas
@@ -127,48 +128,48 @@ export default function SceneExperience({
             />
           )}
           <div className="scene-vignette" aria-hidden="true" />
-          <div className="drag-hint"><span className="drag-arrows" aria-hidden="true">↔</span> {t("اسحب واكتشف", "Drag to explore")}</div>
+          <div className="drag-hint"><span className="drag-arrows" aria-hidden="true">↔</span> {t("drag-to-explore-ccb71b")}</div>
         </div>
         <div className="scene-controls">
-          <div className="orbit-controls" aria-label={t("تحريك الحارة", "Rotate the street")}>
-            <button type="button" aria-label={t("لف الحارة لليمين", "Rotate right")} onClick={() => window.dispatchEvent(new CustomEvent("scene-rotate", { detail: 0.55 }))}>←</button>
-            <button type="button" aria-label={t("إرجاع الحارة لوضع البداية", "Reset rotation")} onClick={() => window.dispatchEvent(new Event("scene-reset"))}><span aria-hidden="true">⟳</span></button>
-            <button type="button" aria-label={t("لف الحارة للشمال", "Rotate left")} onClick={() => window.dispatchEvent(new CustomEvent("scene-rotate", { detail: -0.55 }))}>→</button>
+          <div className="orbit-controls" aria-label={t("rotate-the-street-2c3848")}>
+            <button type="button" aria-label={t("rotate-right-b75f23")} onClick={() => window.dispatchEvent(new CustomEvent("scene-rotate", { detail: 0.55 }))}>←</button>
+            <button type="button" aria-label={t("reset-rotation-8a07f5")} onClick={() => window.dispatchEvent(new Event("scene-reset"))}><span aria-hidden="true">⟳</span></button>
+            <button type="button" aria-label={t("rotate-left-6f72f3")} onClick={() => window.dispatchEvent(new CustomEvent("scene-rotate", { detail: -0.55 }))}>→</button>
           </div>
-          <span className="control-copy">{t("حرّك الحارة", "Rotate the street")}</span>
+          <span className="control-copy">{t("rotate-the-street-2c3848")}</span>
         </div>
       </section>
 
-      <section className="ornament-strip" aria-label={mode === "guest" ? t("اختار زينة تبعتها", "Choose a decoration to send") : t("اختار زينة", "Choose a decoration")}>
-        <span className="strip-label">{mode === "guest" ? t("اختار زينتك", "Choose your decoration") : t("زينة من حارتنا", "Decorations in our street")}</span>
+      <section className="ornament-strip" aria-label={mode === "guest" ? t("choose-a-decoration-to-send-68a86b") : t("choose-a-decoration-9c889e")}>
+        <span className="strip-label">{mode === "guest" ? t("choose-your-decoration-f27a0a") : t("decorations-in-our-street-e3633a")}</span>
         <div className="ornament-options">
-          {visibleOrnaments.map((ornament, index) => <button key={ornament.slot} ref={index === 0 ? returnFocusRef : undefined} className={`ornament-option ornament-${ornament.className}`} onClick={() => selectOrnament(ornament.slot)} aria-label={`${mode === "guest" ? t("اختار زينة", "Choose") : t("افتح زينة", "Open")} ${en ? ornament.enLabel : ornament.label}`}>
+          {visibleOrnaments.map((ornament, index) => <button key={ornament.slot} ref={index === 0 ? returnFocusRef : undefined} className={`ornament-option ornament-${ornament.className}`} onClick={() => selectOrnament(ornament.slot)} aria-label={`${mode === "guest" ? t("choose-78b7c9") : t("open-cf9b77")} ${en ? ornament.enLabel : ornament.label}`}>
             <span aria-hidden="true">{ornament.mark}</span><small>{en ? ornament.enLabel : ornament.label}</small>
           </button>)}
         </div>
       </section>
 
       {mode === "showcase" && (
-        <div className="landing-quiet-links"><Link href={localePath(locale, "/recover")}>{t("نسيت كودك؟ استرجعه بالإيميل", "Forgot your code? Recover it by email")}</Link></div>
+        <div className="landing-quiet-links"><Link href={localePath(locale, "/recover")}>{t("forgot-your-code-recover-it-by-email-07d609")}</Link></div>
       )}
 
       {mode === "guest" && (
         <div className="street-actions">
-          <button className="primary-button" type="button" onClick={() => selectOrnament("v1-rope-a-02")}>{t("علّق زينة", "Hang a decoration")} <span aria-hidden="true">✦</span></button>
-          <Link className="secondary-link" href={localePath(locale, "/create")}>{t("اعمل حارتك أنت كمان", "Create your own street")}</Link>
+          <button className="primary-button" type="button" onClick={() => selectOrnament("v1-rope-a-02")}>{t("hang-a-decoration-ceffee")} <span aria-hidden="true">✦</span></button>
+          <Link className="secondary-link" href={localePath(locale, "/create")}>{t("create-your-own-street-951684")}</Link>
         </div>
       )}
 
       {messageOpen && (
         <div className="dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeMessage(); }}>
           <section className="message-dialog" role="dialog" aria-modal="true" aria-labelledby="message-title" aria-describedby="message-body">
-            <button className="dialog-close" ref={closeRef} onClick={closeMessage} aria-label={t("إغلاق الرسالة", "Close message")}>×</button>
+            <button className="dialog-close" ref={closeRef} onClick={closeMessage} aria-label={t("close-message-67a95a")}>×</button>
             <span className="message-lantern" aria-hidden="true">✦</span>
-            <p className="dialog-kicker">{t("معاينة شكل الرسالة", "Sample message")}</p>
-            <h2 id="message-title">{t("رمضان كريم يا أمينة", "Ramadan Mubarak, Amina")}</h2>
-            <p id="message-body">{t("ربنا يجعل أيامك كلها نور وفرحة، وتفضلي دايمًا منوّرة حارتنا.", "Wishing you bright, joyful days and a street full of love.")}</p>
-            <span className="message-signature">{t("— جارتك أم نور", "— Your neighbor")}</span>
-            <button className="dialog-done" onClick={closeMessage}>{t("تسلمي يا حبيبتي", "Thank you")}</button>
+            <p className="dialog-kicker">{t("sample-message-25ca5e")}</p>
+            <h2 id="message-title">{t("ramadan-mubarak-amina-c418ef")}</h2>
+            <p id="message-body">{t("wishing-you-bright-joyful-days-and-a-s-ff0203")}</p>
+            <span className="message-signature">{t("your-neighbor-ce6d55")}</span>
+            <button className="dialog-done" onClick={closeMessage}>{t("thank-you-6b50e3")}</button>
           </section>
         </div>
       )}
@@ -177,9 +178,9 @@ export default function SceneExperience({
 }
 
 function ScenePoster({ label }: { label: string }) {
-  const locale = useLocale();
+  const t = useTranslations("copy");
   return (
-    <div className="scene-poster" role="img" aria-label={translate(locale, "رسم مبسط لحارة مصرية مضاءة في ليلة رمضان", "Illustration of a warmly lit Egyptian street on a Ramadan night")}>
+    <div className="scene-poster" role="img" aria-label={t("illustration-of-a-warmly-lit-egyptian--bff4b3")}>
       <div className="poster-stars" aria-hidden="true">✦　　 ·　　✧　　　 ·　 ✦</div>
       <div className="poster-crescent" aria-hidden="true">☾</div>
       <div className="poster-roof poster-roof-a" />
@@ -195,6 +196,6 @@ function ScenePoster({ label }: { label: string }) {
 }
 
 function SceneLoading() {
-  const locale = useLocale();
-  return <ScenePoster label={translate(locale, "بنجهز الحارة…", "Preparing the street…")} />;
+  const t = useTranslations("copy");
+  return <ScenePoster label={t("preparing-the-street-55c3df")} />;
 }

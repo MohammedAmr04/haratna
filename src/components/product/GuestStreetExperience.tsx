@@ -1,5 +1,7 @@
 "use client";
 
+import { localePath } from "@/lib/i18n";
+
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { PublicStreet, PublicDecoration } from "@/lib/demo/public-street";
 import type { OrnamentType } from "@/lib/scene/slots";
@@ -9,8 +11,7 @@ import { ResponsiveDialog } from "./ResponsiveDialog";
 import { SharePublicLink } from "./CopyButton";
 import { usePublicUrl } from "./usePublicUrl";
 import { track, type AnalyticsDecorationColor } from "@/lib/analytics";
-import { localePath, translate } from "@/lib/i18n";
-import { useLocale } from "@/lib/i18n/use-locale";
+import { useLocale, useTranslations } from "next-intl";
 
 const ornamentTypes: { value: OrnamentType; label: string; enLabel: string; mark: string }[] = [
   { value: "lantern", label: "فانوس", enLabel: "Lantern", mark: "♙" },
@@ -32,8 +33,8 @@ type Draft = { type: OrnamentType; color: AnalyticsDecorationColor; message: str
 
 export function GuestStreetExperience({ street }: { street: PublicStreet }) {
   const locale = useLocale();
+  const t = useTranslations("copy");
   const en = locale === "en";
-  const t = (ar: string, english: string) => translate(locale, ar, english);
   const [decorations, setDecorations] = useState<PublicDecoration[]>(street.decorations);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
@@ -78,9 +79,9 @@ export function GuestStreetExperience({ street }: { street: PublicStreet }) {
       });
       const body = await response.json() as { data?: { decoration: PublicDecoration }; error?: { code?: string } };
       if (!response.ok || !body.data) {
-        if (body.error?.code === "CAPACITY") setCapacityError(t("الحارة امتلت. رسالتك لسه موجودة، تقدري تنسخيها وتحفظيها.", "This street is full. Your message is still here so you can copy and save it."));
-        else if (body.error?.code === "RATE_LIMITED") setCapacityError(t("استقبلنا محاولات كتير. استني شوية وجربي تاني.", "Too many attempts. Wait a little and try again."));
-        else setCapacityError(t("مش قادرين نعلّق الزينة دلوقتي. جربي تاني، ورسالتك محفوظة هنا.", "We couldn't hang your decoration. Try again; your message is still here."));
+        if (body.error?.code === "CAPACITY") setCapacityError(t("this-street-is-full-your-message-is-st-df7b7d"));
+        else if (body.error?.code === "RATE_LIMITED") setCapacityError(t("too-many-attempts-wait-a-little-and-tr-d632fe"));
+        else setCapacityError(t("we-couldn-t-hang-your-decoration-try-a-4582a1"));
         return;
       }
       idempotencyRef.current = null;
@@ -94,9 +95,9 @@ export function GuestStreetExperience({ street }: { street: PublicStreet }) {
       } else setDecorations((current) => [...current, body.data!.decoration]);
       setDraft((current) => ({ ...current, message: "", senderName: "", isAnonymous: false }));
       setPickerOpen(false);
-      setFeedback(t("اتعلقت زينتك، الحارة نورت!", "Your decoration is up. The street is brighter!"));
+      setFeedback(t("your-decoration-is-up-the-street-is-br-221297"));
     } catch {
-      setCapacityError(t("الاتصال فصل. جربي تاني؛ هنعيد نفس الطلب من غير ما نكرر الزينة.", "Connection lost. Try again; we'll retry the same request without duplicating your decoration."));
+      setCapacityError(t("connection-lost-try-again-we-ll-retry--495e8a"));
     } finally {
       setSubmitting(false);
     }
@@ -107,47 +108,47 @@ export function GuestStreetExperience({ street }: { street: PublicStreet }) {
 
   return (
     <>
-      <SceneExperience mode="guest" ownerName={street.ownerName} decorationCount={decorations.length} ornaments={decorations} onDecorationSelect={openPicker} onLanguageSwitch={() => !draft.message.trim() && !draft.senderName.trim() || window.confirm(t("الرسالة اللي كتبتيها هتضيع لو غيرتي اللغة. تكملي؟", "Your unsent message will be lost if you switch languages. Continue?"))} />
-      <div className="guest-share-row"><span>{t("عجبتك الحارة؟ خلي أصحابك يزوروها.", "Like this street? Invite your friends to visit.")}</span><SharePublicLink url={publicUrl} surface="public_street" /></div>
+      <SceneExperience mode="guest" ownerName={street.ownerName} decorationCount={decorations.length} ornaments={decorations} onDecorationSelect={openPicker} onLanguageSwitch={() => !draft.message.trim() && !draft.senderName.trim() || window.confirm(t("your-unsent-message-will-be-lost-if-yo-f5e56e"))} />
+      <div className="guest-share-row"><span>{t("like-this-street-invite-your-friends-t-278f99")}</span><SharePublicLink url={publicUrl} surface="public_street" /></div>
       <p className="guest-feedback" role="status" aria-live="polite">{feedback}</p>
 
       {pickerOpen && (
-        <ResponsiveDialog title={t("علّق زينة وسيب كلمة حلوة", "Hang a decoration and leave a kind message")} description={t("رسالتك خاصة بصاحبة الحارة، ومش بتظهر للزوار.", "Your message is private to the street owner and is not shown to visitors.")} onClose={closePicker} className="ornament-picker">
+        <ResponsiveDialog title={t("hang-a-decoration-and-leave-a-kind-mes-1b8a27")} description={t("your-message-is-private-to-the-street--c7a4b7")} onClose={closePicker} className="ornament-picker">
           {capacityError && <p className="form-alert" role="alert">{capacityError}</p>}
           <div className="ornament-preview" aria-live="polite">
             <span className="ornament-preview-mark" style={{ color: palette.find((item) => item.value === draft.color)?.color }}>{selectedOrnament.mark}</span>
-            <div><strong>{en ? selectedOrnament.enLabel : selectedOrnament.label}</strong><small>{t("هتتعلق في أول مكان فاضي", "It will hang in the next free spot")}</small></div>
-            <span className="selected-slot" aria-label={en ? `Selected spot ${selectedSlot ?? "automatic"}` : `المكان المحدد ${selectedSlot ?? "تلقائي"}`}>{t("مكان تلقائي", "Automatic spot")}</span>
+            <div><strong>{en ? selectedOrnament.enLabel : selectedOrnament.label}</strong><small>{t("it-will-hang-in-the-next-free-spot-839cb9")}</small></div>
+            <span className="selected-slot" aria-label={en ? `Selected spot ${selectedSlot ?? "automatic"}` : `المكان المحدد ${selectedSlot ?? "تلقائي"}`}>{t("automatic-spot-e87921")}</span>
           </div>
 
           <form className="decoration-form" onSubmit={submit} noValidate>
             <fieldset className="form-fieldset">
-              <legend>{t("اختار شكل الزينة", "Choose a decoration")}</legend>
+              <legend>{t("choose-a-decoration-9c889e")}</legend>
               <div className="type-choices">
                 {ornamentTypes.map((ornament) => <button key={ornament.value} type="button" className={`type-choice ${draft.type === ornament.value ? "is-selected" : ""}`} aria-pressed={draft.type === ornament.value} onClick={() => { idempotencyRef.current = null; setDraft((current) => ({ ...current, type: ornament.value })); track({ name: "decoration_selected", properties: { type: ornament.value, color: draft.color } }); }}><span aria-hidden="true">{ornament.mark}</span><small>{en ? ornament.enLabel : ornament.label}</small></button>)}
               </div>
             </fieldset>
 
             <fieldset className="form-fieldset color-fieldset">
-              <legend>{t("اللون", "Color")}</legend>
+              <legend>{t("color-1d0c83")}</legend>
               <div className="color-choices">
                 {palette.map((color) => <button key={color.value} type="button" className={`color-choice ${draft.color === color.value ? "is-selected" : ""}`} style={{ "--swatch": color.color } as React.CSSProperties} aria-label={en ? color.enLabel : color.label} aria-pressed={draft.color === color.value} onClick={() => { idempotencyRef.current = null; setDraft((current) => ({ ...current, color: color.value })); track({ name: "decoration_selected", properties: { type: draft.type, color: color.value } }); }} />)}
               </div>
             </fieldset>
 
             <label className="form-field">
-              <span>{t("رسالتك", "Your message")} <small>{t("(لحد ٥٠٠ حرف)", "(up to 500 characters)")}</small></span>
-              <textarea rows={4} maxLength={520} value={draft.message} onChange={(event) => { idempotencyRef.current = null; setDraft((current) => ({ ...current, message: event.target.value })); setErrors((current) => ({ ...current, message: undefined })); }} aria-invalid={Boolean(errors.message)} aria-describedby={errors.message ? "decoration-message-error" : "decoration-message-count"} placeholder={t("اكتب كلمة حلوة تفضل فاكرة…", "Write a kind message they'll remember…")} dir="auto" />
+              <span>{t("your-message-f190c9")} <small>{t("up-to-500-characters-835506")}</small></span>
+              <textarea rows={4} maxLength={520} value={draft.message} onChange={(event) => { idempotencyRef.current = null; setDraft((current) => ({ ...current, message: event.target.value })); setErrors((current) => ({ ...current, message: undefined })); }} aria-invalid={Boolean(errors.message)} aria-describedby={errors.message ? "decoration-message-error" : "decoration-message-count"} placeholder={t("write-a-kind-message-they-ll-remember-f9ef8d")} dir="auto" />
               {errors.message ? <small className="field-error" id="decoration-message-error" role="alert">{errors.message}</small> : <small className="field-help" id="decoration-message-count">{new Intl.NumberFormat(locale).format(draft.message.length)} / {new Intl.NumberFormat(locale).format(500)}</small>}
             </label>
             {!draft.isAnonymous && <label className="form-field">
-              <span>{t("اسمك اللي هيظهر", "Name shown to the owner")}</span>
-              <input maxLength={50} value={draft.senderName} onChange={(event) => { idempotencyRef.current = null; setDraft((current) => ({ ...current, senderName: event.target.value })); setErrors((current) => ({ ...current, senderName: undefined })); }} aria-invalid={Boolean(errors.senderName)} aria-describedby={errors.senderName ? "sender-name-error" : undefined} placeholder={t("اسمك الأول", "Your first name")} dir="auto" />
+              <span>{t("name-shown-to-the-owner-092a62")}</span>
+              <input maxLength={50} value={draft.senderName} onChange={(event) => { idempotencyRef.current = null; setDraft((current) => ({ ...current, senderName: event.target.value })); setErrors((current) => ({ ...current, senderName: undefined })); }} aria-invalid={Boolean(errors.senderName)} aria-describedby={errors.senderName ? "sender-name-error" : undefined} placeholder={t("your-first-name-8ee982")} dir="auto" />
               {errors.senderName && <small className="field-error" id="sender-name-error" role="alert">{errors.senderName}</small>}
             </label>}
-            <label className="anonymous-toggle"><input type="checkbox" checked={draft.isAnonymous} onChange={(event) => { idempotencyRef.current = null; setDraft((current) => ({ ...current, isAnonymous: event.target.checked })); setErrors((current) => ({ ...current, senderName: undefined })); }} /><span className="checkmark" aria-hidden="true" /><span>{t("ابعتها من غير اسم", "Send anonymously")}</span></label>
-            <div className="picker-footer"><span>{t("رسالتك بتفضل خاصة لصاحبة الحارة.", "Your message stays private to the street owner.")}</span><button type="submit" className="primary-button" disabled={submitting || decorations.length >= 12}>{submitting ? t("بعلّق الزينة…", "Hanging decoration…") : t("علّق الزينة", "Hang decoration")} <span aria-hidden="true">←</span></button></div>
-            {decorations.length >= 12 && <p className="field-error capacity-note" role="status">{t("الحارة وصلت لسعتها في المعاينة دي.", "This street has reached its decoration limit.")}</p>}
+            <label className="anonymous-toggle"><input type="checkbox" checked={draft.isAnonymous} onChange={(event) => { idempotencyRef.current = null; setDraft((current) => ({ ...current, isAnonymous: event.target.checked })); setErrors((current) => ({ ...current, senderName: undefined })); }} /><span className="checkmark" aria-hidden="true" /><span>{t("send-anonymously-0606da")}</span></label>
+            <div className="picker-footer"><span>{t("your-message-stays-private-to-the-stre-cc46f2")}</span><button type="submit" className="primary-button" disabled={submitting || decorations.length >= 12}>{submitting ? t("hanging-decoration-d0e8d0") : t("hang-decoration-195c26")} <span aria-hidden="true">←</span></button></div>
+            {decorations.length >= 12 && <p className="field-error capacity-note" role="status">{t("this-street-has-reached-its-decoration-cdf04d")}</p>}
           </form>
         </ResponsiveDialog>
       )}

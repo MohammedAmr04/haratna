@@ -8,16 +8,19 @@ export type GuestDecorationResult =
   | { valid: true; value: { message: string; senderName: string | undefined; isAnonymous: boolean } }
   | { valid: false; errors: Partial<Record<"message" | "senderName", string>> };
 
+import type { Locale } from "@/i18n/config";
+import { messageFor } from "./i18n/messages";
+
 export function validateStreetCreation(input: StreetCreationInput, locale: Locale = "ar-EG"): StreetCreationResult {
   const ownerName = input.ownerName.trim();
   const email = input.email?.trim() ?? "";
   const errors: Partial<Record<"ownerName" | "email", string>> = {};
 
-  if (!ownerName) errors.ownerName = translate(locale, "اكتب اسمك الأول.", "Enter your name first.");
-  else if (ownerName.length > 40) errors.ownerName = translate(locale, "الاسم لازم يكون ٤٠ حرف أو أقل.", "Name must be 40 characters or fewer.");
+  if (!ownerName) errors.ownerName = messageFor(locale, "validation-name-required");
+  else if (ownerName.length > 40) errors.ownerName = messageFor(locale, "validation-name-too-long");
 
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    errors.email = translate(locale, "اكتب بريدًا إلكترونيًا صحيحًا أو سيبه فاضي.", "Enter a valid email address or leave it blank.");
+    errors.email = messageFor(locale, "validation-email-invalid-optional");
   }
 
   if (Object.keys(errors).length > 0) return { valid: false, errors };
@@ -29,12 +32,12 @@ export function validateGuestDecoration(input: GuestDecorationInput, locale: Loc
   const senderName = input.isAnonymous ? undefined : input.senderName?.trim() ?? "";
   const errors: Partial<Record<"message" | "senderName", string>> = {};
 
-  if (!message) errors.message = translate(locale, "اكتب رسالتك الأول.", "Write your message first.");
-  else if (message.length > 500) errors.message = translate(locale, "الرسالة بحد أقصى ٥٠٠ حرف.", "Message must be 500 characters or fewer.");
+  if (!message) errors.message = messageFor(locale, "validation-message-required");
+  else if (message.length > 500) errors.message = messageFor(locale, "validation-message-too-long");
 
   if (!input.isAnonymous) {
-    if (!senderName) errors.senderName = translate(locale, "اكتب اسمك أو اختار الإرسال كمجهول.", "Enter your name or send anonymously.");
-    else if (senderName.length > 40) errors.senderName = translate(locale, "الاسم لازم يكون ٤٠ حرف أو أقل.", "Name must be 40 characters or fewer.");
+    if (!senderName) errors.senderName = messageFor(locale, "validation-sender-required");
+    else if (senderName.length > 40) errors.senderName = messageFor(locale, "validation-name-too-long");
   }
 
   if (Object.keys(errors).length > 0) return { valid: false, errors };
@@ -49,10 +52,9 @@ export function validateRecoveryEmail(input: string, locale: Locale = "ar-EG"):
   | { valid: true; email: string }
   | { valid: false; error: string } {
   const email = input.trim();
-  if (!email) return { valid: false, error: translate(locale, "اكتب البريد الإلكتروني المرتبط بحارتك.", "Enter the email address linked to your street.") };
+  if (!email) return { valid: false, error: messageFor(locale, "validation-recovery-email-required") };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return { valid: false, error: translate(locale, "اكتب بريدًا إلكترونيًا صحيحًا.", "Enter a valid email address.") };
+    return { valid: false, error: messageFor(locale, "validation-email-invalid") };
   }
   return { valid: true, email };
 }
-import { translate, type Locale } from "./i18n";

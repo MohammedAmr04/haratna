@@ -9,7 +9,8 @@ import * as THREE from "three";
 import type { OrnamentType } from "@/lib/scene/slots";
 import { fullCapacityOrnaments, sampleOrnaments, sceneSlots } from "@/lib/scene/slots";
 import type { PublicDecoration } from "@/lib/demo/public-street";
-import { translate, type Locale } from "@/lib/i18n";
+import type { Locale } from "@/lib/i18n";
+import { messageFor } from "@/lib/i18n/messages";
 
 type Props = { onOrnamentClick: (slotId: string) => void; onFallback: () => void; fullCapacity: boolean; ornaments?: PublicDecoration[]; locale: Locale };
 
@@ -30,7 +31,7 @@ class SceneErrorBoundary extends Component<{ onError: () => void; children: Reac
 }
 
 function LoadingPoster({ locale }: { locale: Locale }) {
-  return <Html center><span className="canvas-loading">{translate(locale, "بنوّر الحارة…", "Lighting up the street…")}</span></Html>;
+  return <Html center><span className="canvas-loading">{messageFor(locale, "lighting-up-the-street-39d25c")}</span></Html>;
 }
 
 function ContextLossHandler({ onFallback }: { onFallback: () => void }) {

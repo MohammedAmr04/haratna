@@ -4,9 +4,9 @@
 
 **Goal:** Make Haratna fully usable in Egyptian Arabic and English, with safe, localized search metadata and attractive Ramadan sharing previews.
 
-**Architecture:** Keep the existing Arabic URLs as the default (`/`, `/create`, `/s/[slug]`, etc.) and add English counterparts under `/en`. Use small shared dictionaries and locale-aware page wrappers/components; keep `/api/*`, database records, access codes, and public slugs language-neutral. Generate server-rendered metadata for each language, while excluding private and utility pages from search indexing.
+**Architecture:** Keep the existing Arabic URLs as the default (`/`, `/create`, `/s/[slug]`, etc.) and add English counterparts under `/en`. Use `next-intl` with explicit `ar-EG` and `en` locale configuration, typed message catalogs, and locale-aware page wrappers/components; keep `/api/*`, database records, access codes, and public slugs language-neutral. Generate server-rendered metadata for each language, while excluding private and utility pages from search indexing.
 
-**Tech Stack:** Existing Next.js 16 App Router, React 19, TypeScript, Tailwind, R3F/Drei, Prisma, Zod. No new localization or SEO dependency is required.
+**Tech Stack:** Existing Next.js 16 App Router, React 19, TypeScript, Tailwind, R3F/Drei, Prisma, Zod. SEO uses the Next.js Metadata API. `next-intl` provides the message catalogs and locale context.
 
 **Spec:** User request in this chat on 2026-12-26, previous SEO report, `docs/PRODUCT.md`, `docs/REQUIREMENTS.md`, `docs/DESIGN_SYSTEM.md`, `docs/ARCHITECTURE.md`, `docs/API.md`, `docs/SECURITY.md`, `docs/ANALYTICS.md`, and `docs/ROADMAP.md`. The user-approved bilingual requirement supersedes the older “English optional later” line in `docs/PRODUCT.md`.
 
