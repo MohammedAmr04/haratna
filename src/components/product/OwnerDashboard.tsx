@@ -39,11 +39,15 @@ export function OwnerDashboard({
   const [messages, setMessages] = useState<OwnerMessage[]>([]);
   const [messagesLoading, setMessagesLoading] = useState(isUnlocked);
   const [activeMessage, setActiveMessage] = useState<OwnerMessage | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [inboxOpen, setInboxOpen] = useState(false);
   const [customization, setCustomization] = useState<StreetCustomization>(initialCustomization);
   const [savedCustomization, setSavedCustomization] = useState<StreetCustomization>(initialCustomization);
   const [customizationOpen, setCustomizationOpen] = useState(false);
   const [customizationPending, setCustomizationPending] = useState(false);
   const customizationTrigger = useRef<HTMLButtonElement | null>(null);
+  const inboxTrigger = useRef<HTMLButtonElement | null>(null);
+  const returnMessageFocusToInbox = useRef(false);
 
   const closeCustomization = useCallback((restore = true) => {
     if (restore) setCustomization(savedCustomization);
@@ -94,9 +98,16 @@ export function OwnerDashboard({
       if (!response.ok) throw new Error();
       const openedAt = new Date().toISOString();
       setMessages((current) => current.map((item) => item.id === message.id ? { ...item, openedAt: new Date(openedAt) } : item));
-      setActiveMessage({ ...message, openedAt: new Date(openedAt) });
     } catch {
       setFeedback(t("we-couldn-t-update-the-message-status-fedfdb"));
+    }
+  };
+
+  const closeActiveMessage = () => {
+    setActiveMessage(null);
+    if (returnMessageFocusToInbox.current) {
+      returnMessageFocusToInbox.current = false;
+      window.requestAnimationFrame(() => inboxTrigger.current?.focus());
     }
   };
 
@@ -107,7 +118,7 @@ export function OwnerDashboard({
       const response = await fetch(`/api/me/messages/${activeMessage.id}`, { method: "DELETE" });
       if (!response.ok) throw new Error();
       setMessages((current) => current.filter((item) => item.id !== activeMessage.id));
-      setActiveMessage(null);
+      closeActiveMessage();
       setFeedback(t("decoration-and-message-deleted-de0523"));
       router.refresh();
     } catch {
@@ -152,47 +163,57 @@ export function OwnerDashboard({
         if (message) void openMessage(message);
       }} />
       <main className="owner-content" aria-labelledby="owner-panel-title">
-        <div className="owner-review-banner"><span><strong>{t("street-owner-access-5164a2")}</strong><small>{t("access-is-protected-by-your-private-st-ee9637")}</small></span><button type="button" className="secondary-link" disabled={pending} onClick={logout}>{t("sign-out-dc1649")}</button></div>
+        <header className="owner-rail-header">
+          <div>
+            <p className="eyebrow">{t("street-owner-access-5164a2")}</p>
+            <h1 id="owner-panel-title">{t("street-of-846307")} <bdi dir="auto">{ownerName}</bdi></h1>
+            <p className="owner-rail-copy">{t("your-street-shines-brighter-with-frien-90bf66")}</p>
+          </div>
+          <button type="button" className="secondary-link" disabled={pending} onClick={logout}>{t("sign-out-dc1649")}</button>
+        </header>
         <section className="owner-status-card">
-          <div className="owner-status-top"><div><p className="eyebrow">{t("message-status-756912")}</p><h2 id="owner-panel-title">{isUnlocked ? t("your-street-is-ready-5a0da9") : t("your-messages-are-waiting-93b130")}</h2></div><span className={`status-pill ${isUnlocked ? "is-unlocked" : "is-locked"}`}>{isUnlocked ? t("open-cf9b77") : t("locked-a79888")}</span></div>
+          <div className="owner-status-top"><div><p className="eyebrow">{t("message-status-756912")}</p><h2>{isUnlocked ? t("your-street-is-ready-5a0da9") : t("your-messages-are-waiting-93b130")}</h2></div><span className={`status-pill ${isUnlocked ? "is-unlocked" : "is-locked"}`}>{isUnlocked ? t("open-cf9b77") : t("locked-a79888")}</span></div>
           <p className="owner-status-copy">{isUnlocked ? t("your-friends-private-messages-appear-h-44c813") : lockCopy}</p>
           <div className="owner-status-bottom"><span>{new Intl.NumberFormat(locale).format(decorationCount)} {t("decorations-in-your-street-340c38")}</span></div>
         </section>
 
-        {hasEmail && !emailVerified && <section className="owner-share-card" aria-label={t("verify-recovery-email-e0b684")}>
+        <div className="owner-rail-actions">
+          <button type="button" className="primary-button" onClick={() => setShareOpen(true)} aria-haspopup="dialog" aria-expanded={shareOpen}>{t("owner-share-cta")}</button>
+          <button ref={inboxTrigger} type="button" className="owner-inbox-trigger" onClick={() => setInboxOpen(true)} aria-haspopup="dialog" aria-expanded={inboxOpen}>
+            <span>{t("owner-messages-cta")}</span><span className="owner-inbox-count">{new Intl.NumberFormat(locale).format(decorationCount)}</span>
+          </button>
+        </div>
+
+        {hasEmail && !emailVerified && <section className="owner-email-reminder" aria-label={t("verify-recovery-email-e0b684")}>
           <div><strong>{t("verify-your-recovery-email-0b3e43")}</strong><small>{t("a-verified-email-helps-you-recover-you-f3a633")}</small></div>
           <button type="button" className="secondary-link" disabled={pending} onClick={requestVerification}>{pending ? t("sending-cf7655") : t("send-verification-email-d8fa89")}</button>
         </section>}
-        {hasEmail && emailVerified && <p className="owner-feedback" role="status">{t("recovery-email-verified-c3618d")}</p>}
-
-        <section className="owner-share-card" aria-label={t("share-your-street-7c25bf")}>
-          <div><strong>{t("invite-friends-to-brighten-your-street-9987f6")}</strong><small>{t("the-link-is-public-their-messages-stay-b3701e")}</small></div>
-          <div className="owner-public-link">
-            <div className="owner-public-link-row"><input readOnly aria-label={t("public-street-link-to-copy-a0b67d")} value={publicUrl} dir="ltr" onFocus={(event) => event.currentTarget.select()} /><CopyButton value={publicUrl} label={t("copy-link-2f84ee")} /></div>
-            <SharePublicLink url={publicUrl} />
-          </div>
-        </section>
-
-        <section className="owner-messages-section" aria-labelledby="messages-heading">
-          <div className="section-heading"><div><p className="eyebrow">{t("what-arrived-in-your-street-289d58")}</p><h2 id="messages-heading">{t("friends-decorations-39118a")} <span>{new Intl.NumberFormat(locale).format(decorationCount)}</span></h2></div></div>
-          {!isUnlocked ? (
-            <div className="locked-messages"><span className="locked-illustration" aria-hidden="true">☾</span><strong>{t("kind-words-are-waiting-for-you-028dc9")}</strong><p>{lockCopy}</p><span className="locked-count">{new Intl.NumberFormat(locale).format(decorationCount)} {t("locked-decorations-4e5367")}</span></div>
-          ) : messagesLoading ? (
-            <div className="empty-messages" role="status">{t("loading-your-friends-messages-e4baa5")}</div>
-          ) : messages.length === 0 ? (
-            <div className="empty-messages"><strong>{t("no-decorations-yet-fb5de1")}</strong><p>{t("when-someone-hangs-a-decoration-you-ll-e576ea")}</p></div>
-          ) : (
-            <div className="owner-message-list" aria-label={t("decoration-messages-6dd359")}>
-              {messages.map((message) => <button className={`owner-message-item ${message.openedAt ? "is-opened" : ""}`} type="button" key={message.id} onClick={() => void openMessage(message)}>
-                <span className="owner-message-ornament" aria-hidden="true">{message.type === "lantern" ? "♙" : message.type === "crescent" ? "☾" : message.type === "heart" ? "♥" : message.type === "drum" ? "◉" : message.type === "bunting" ? "⚑" : "★"}</span>
-                <span><strong>{message.isAnonymous ? t("anonymous-message-5f3a7d") : <>{t("from-3f6605")} <bdi dir="auto">{message.senderName}</bdi></>}</strong><small>{message.openedAt ? t("read-852b43") : t("new-message-select-to-open-abf90e")}</small></span>
-                <span aria-hidden="true">←</span>
-              </button>)}
-            </div>
-          )}
-        </section>
+        {hasEmail && emailVerified && <p className="owner-feedback owner-email-feedback" role="status">{t("recovery-email-verified-c3618d")}</p>}
         <p className="owner-feedback" role="status" aria-live="polite">{feedback}</p>
       </main>
+      {shareOpen && <ResponsiveDialog title={t("owner-share-dialog-title")} description={t("the-link-is-public-their-messages-stay-b3701e")} onClose={() => setShareOpen(false)} className="owner-share-dialog">
+        <div className="owner-public-link">
+          <div className="owner-public-link-row"><input readOnly aria-label={t("public-street-link-to-copy-a0b67d")} value={publicUrl} dir="ltr" onFocus={(event) => event.currentTarget.select()} /><CopyButton value={publicUrl} label={t("copy-link-2f84ee")} /></div>
+          <SharePublicLink url={publicUrl} />
+        </div>
+      </ResponsiveDialog>}
+      {inboxOpen && <ResponsiveDialog title={t("owner-inbox-dialog-title")} description={isUnlocked ? t("owner-inbox-dialog-description") : lockCopy} onClose={() => setInboxOpen(false)} className="owner-inbox-dialog" backdropClassName="owner-inbox-backdrop">
+        {!isUnlocked ? (
+          <div className="locked-messages"><span className="locked-illustration" aria-hidden="true">☾</span><strong>{t("kind-words-are-waiting-for-you-028dc9")}</strong><p>{lockCopy}</p><span className="locked-count">{new Intl.NumberFormat(locale).format(decorationCount)} {t("locked-decorations-4e5367")}</span></div>
+        ) : messagesLoading ? (
+          <div className="empty-messages" role="status">{t("loading-your-friends-messages-e4baa5")}</div>
+        ) : messages.length === 0 ? (
+          <div className="empty-messages"><strong>{t("no-decorations-yet-fb5de1")}</strong><p>{t("when-someone-hangs-a-decoration-you-ll-e576ea")}</p></div>
+        ) : (
+          <div className="owner-message-list" aria-label={t("decoration-messages-6dd359")}>
+            {messages.map((message) => <button className={`owner-message-item ${message.openedAt ? "is-opened" : ""}`} type="button" key={message.id} onClick={() => { returnMessageFocusToInbox.current = true; setInboxOpen(false); void openMessage(message); }}>
+              <span className="owner-message-ornament" aria-hidden="true">{message.type === "lantern" ? "♙" : message.type === "crescent" ? "☾" : message.type === "heart" ? "♥" : message.type === "drum" ? "◉" : message.type === "bunting" ? "⚑" : "★"}</span>
+              <span><strong>{message.isAnonymous ? t("anonymous-message-5f3a7d") : <>{t("from-3f6605")} <bdi dir="auto">{message.senderName}</bdi></>}</strong><small>{message.openedAt ? t("read-852b43") : t("new-message-select-to-open-abf90e")}</small></span>
+              <span aria-hidden="true">←</span>
+            </button>)}
+          </div>
+        )}
+      </ResponsiveDialog>}
       {customizationOpen && <div className="customization-backdrop" role="presentation" onMouseDown={(event) => {
         if (event.currentTarget === event.target) closeCustomization();
       }}>
@@ -217,7 +238,7 @@ export function OwnerDashboard({
           }}>{customizationPending ? t("sending-cf7655") : t("save-customization")}</button><button type="button" className="secondary-link" onClick={() => closeCustomization()}>{t("cancel-customization")}</button><button type="button" className="reset-customization" onClick={() => setCustomization(defaultStreetCustomization)}>{t("reset-customization")}</button></div>
         </aside>
       </div>}
-      {activeMessage && <ResponsiveDialog title={activeMessage.isAnonymous ? t("anonymous-message-5f3a7d") : <>{t("message-from-8bfd0d")} <bdi dir="auto">{activeMessage.senderName}</bdi></>} description={t("this-message-is-private-to-the-street--0fa5cf")} onClose={() => setActiveMessage(null)} className="owner-message-dialog">
+      {activeMessage && <ResponsiveDialog title={activeMessage.isAnonymous ? t("anonymous-message-5f3a7d") : <>{t("message-from-8bfd0d")} <bdi dir="auto">{activeMessage.senderName}</bdi></>} description={t("this-message-is-private-to-the-street--0fa5cf")} onClose={closeActiveMessage} className="owner-message-dialog">
         <p className="owner-private-message" dir="auto">{activeMessage.message}</p>
         <button type="button" className="danger-link" onClick={() => void removeMessage()} disabled={pending}>{t("delete-decoration-and-message-cd95ec")}</button>
       </ResponsiveDialog>}

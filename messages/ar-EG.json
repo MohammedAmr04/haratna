@@ -291,6 +291,11 @@
     "audio-panel": "مشغل أصوات رمضان",
     "audio-choose-track": "اختيار الصوت",
     "audio-browser-unsupported": "المتصفح لا يدعم تشغيل الصوت.",
-    "audio-no-sound": "عندي صداع دلوقتي"
+    "audio-no-sound": "عندي صداع دلوقتي",
+    "owner-share-cta": "شارك حارتك",
+    "owner-messages-cta": "رسائل الزينة",
+    "owner-share-dialog-title": "لينك الحارة",
+    "owner-inbox-dialog-title": "زينة حارتك",
+    "owner-inbox-dialog-description": "اختار زينة عشان تفتح رسالتها."
   }
 }

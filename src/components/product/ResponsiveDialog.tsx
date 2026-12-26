@@ -9,12 +9,14 @@ export function ResponsiveDialog({
   onClose,
   children,
   className = "",
+  backdropClassName = "",
 }: {
   title: ReactNode;
   description?: string;
   onClose: () => void;
   children: ReactNode;
   className?: string;
+  backdropClassName?: string;
 }) {
   const t = useTranslations("copy");
   const dialogRef = useRef<HTMLElement>(null);
@@ -46,7 +48,7 @@ export function ResponsiveDialog({
   }, [onClose]);
 
   return (
-    <div className="dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div className={`dialog-backdrop ${backdropClassName}`} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section className={`message-dialog responsive-dialog ${className}`} ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="responsive-dialog-title" aria-describedby={description ? "responsive-dialog-description" : undefined}>
         <button className="dialog-close" type="button" ref={closeRef} onClick={onClose} aria-label={t("close-dialog-7b2902")}>×</button>
         <p className="dialog-kicker">{t("haratna-4e6388")}</p>

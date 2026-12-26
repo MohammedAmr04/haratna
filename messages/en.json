@@ -291,6 +291,11 @@
     "audio-panel": "Ramadan audio player",
     "audio-choose-track": "Choose a track",
     "audio-browser-unsupported": "Your browser does not support audio playback.",
-    "audio-no-sound": "Mute audio"
+    "audio-no-sound": "Mute audio",
+    "owner-share-cta": "Share your street",
+    "owner-messages-cta": "Decoration messages",
+    "owner-share-dialog-title": "Your street link",
+    "owner-inbox-dialog-title": "Your street decorations",
+    "owner-inbox-dialog-description": "Choose a decoration to open its message."
   }
 }
