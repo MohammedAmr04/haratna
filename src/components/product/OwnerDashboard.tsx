@@ -3,13 +3,14 @@
 import { localePath } from "@/lib/i18n";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import SceneExperience from "@/components/scene/SceneExperience";
 import type { OwnerMessage } from "@/lib/demo/public-street";
 import { ResponsiveDialog } from "./ResponsiveDialog";
 import { SharePublicLink } from "./CopyButton";
 import { usePublicUrl } from "./usePublicUrl";
 import { useLocale, useTranslations } from "next-intl";
+import { defaultStreetCustomization, type StreetCustomization } from "@/lib/scene/customization";
 
 export function OwnerDashboard({
   ownerName,
@@ -19,6 +20,7 @@ export function OwnerDashboard({
   unlockAt,
   hasEmail,
   emailVerified,
+  customization: initialCustomization = defaultStreetCustomization,
 }: {
   ownerName: string;
   publicSlug: string;
@@ -27,6 +29,7 @@ export function OwnerDashboard({
   unlockAt: string | null;
   hasEmail: boolean;
   emailVerified: boolean;
+  customization?: StreetCustomization;
 }) {
   const locale = useLocale();
   const t = useTranslations("copy");
@@ -36,6 +39,17 @@ export function OwnerDashboard({
   const [messages, setMessages] = useState<OwnerMessage[]>([]);
   const [messagesLoading, setMessagesLoading] = useState(isUnlocked);
   const [activeMessage, setActiveMessage] = useState<OwnerMessage | null>(null);
+  const [customization, setCustomization] = useState<StreetCustomization>(initialCustomization);
+  const [savedCustomization, setSavedCustomization] = useState<StreetCustomization>(initialCustomization);
+  const [customizationOpen, setCustomizationOpen] = useState(false);
+  const [customizationPending, setCustomizationPending] = useState(false);
+  const customizationTrigger = useRef<HTMLButtonElement | null>(null);
+
+  const closeCustomization = useCallback((restore = true) => {
+    if (restore) setCustomization(savedCustomization);
+    setCustomizationOpen(false);
+    window.requestAnimationFrame(() => customizationTrigger.current?.focus());
+  }, [savedCustomization]);
   const publicUrl = usePublicUrl(localePath(locale, `/s/${publicSlug}`));
 
   useEffect(() => {
@@ -52,6 +66,23 @@ export function OwnerDashboard({
       .finally(() => { if (current) setMessagesLoading(false); });
     return () => { current = false; };
   }, [isUnlocked, locale, t]);
+
+  useEffect(() => {
+    if (!customizationOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { closeCustomization(); return; }
+      if (event.key !== "Tab") return;
+      const panel = document.querySelector<HTMLElement>(".customization-panel");
+      const controls = panel ? [...panel.querySelectorAll<HTMLElement>('button:not([disabled]), select:not([disabled])')] : [];
+      const first = controls.at(0);
+      const last = controls.at(-1);
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    window.setTimeout(() => document.querySelector<HTMLSelectElement>(".customization-panel select")?.focus(), 0);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [closeCustomization, customizationOpen]);
 
   const openMessage = async (message: OwnerMessage) => {
     setActiveMessage(message);
@@ -116,7 +147,7 @@ export function OwnerDashboard({
 
   return (
     <>
-      <SceneExperience mode="owner" ownerName={ownerName} decorationCount={decorationCount} ornaments={messages} onDecorationSelect={(slotId) => {
+      <SceneExperience mode="owner" ownerName={ownerName} decorationCount={decorationCount} ornaments={messages} customization={customization} onCustomize={(trigger) => { customizationTrigger.current = trigger; setCustomizationOpen(true); }} onDecorationSelect={(slotId) => {
         const message = messages.find((item) => item.slotId === slotId);
         if (message) void openMessage(message);
       }} />
@@ -159,6 +190,30 @@ export function OwnerDashboard({
         </section>
         <p className="owner-feedback" role="status" aria-live="polite">{feedback}</p>
       </main>
+      {customizationOpen && <div className="customization-backdrop" role="presentation" onMouseDown={(event) => {
+        if (event.currentTarget === event.target) closeCustomization();
+      }}>
+        <aside className="customization-panel" role="dialog" aria-modal="true" aria-labelledby="customization-title">
+          <div className="customization-heading"><div><p className="eyebrow">{t("customize-your-hara")}</p><h2 id="customization-title">{t("appearance")}</h2></div><button type="button" className="dialog-close" aria-label={t("close-message-67a95a")} onClick={() => closeCustomization()}>×</button></div>
+          <p className="customization-preview-copy">{t("customization-preview")}</p>
+          <label className="customization-field"><span>{t("building-colors")}</span><select value={customization.buildingPalette} onChange={(event) => setCustomization((value) => ({ ...value, buildingPalette: event.target.value as StreetCustomization["buildingPalette"] }))}><option value="sand">{t("sand-palette")}</option><option value="terracotta">{t("terracotta-palette")}</option><option value="blue">{t("blue-palette")}</option></select></label>
+          <label className="customization-field"><span>{t("facade-details")}</span><select value={customization.facadeStyle} onChange={(event) => setCustomization((value) => ({ ...value, facadeStyle: event.target.value as StreetCustomization["facadeStyle"] }))}><option value="arches">{t("arched-facades")}</option><option value="mashrabiya">{t("mashrabiya-facades")}</option><option value="rooftops">{t("rooftop-facades")}</option></select></label>
+          <label className="customization-field"><span>{t("atmosphere")}</span><select value={customization.atmosphere} onChange={(event) => setCustomization((value) => ({ ...value, atmosphere: event.target.value as StreetCustomization["atmosphere"] }))}><option value="sunset">{t("sunset-atmosphere")}</option><option value="night">{t("night-atmosphere")}</option><option value="suhoor">{t("suhoor-atmosphere")}</option></select></label>
+          <label className="customization-field"><span>{t("personal-character")}</span><select value={customization.characterPreset} onChange={(event) => setCustomization((value) => ({ ...value, characterPreset: event.target.value as StreetCustomization["characterPreset"] }))}><option value="none">{t("no-character")}</option><option value="mesaharaty">{t("mesaharaty-character")}</option><option value="lantern-carrier">{t("lantern-carrier-character")}</option><option value="neighbor">{t("neighbor-character")}</option><option value="storyteller">{t("storyteller-character")}</option></select></label>
+          {customization.characterPreset !== "none" && <label className="customization-field"><span>{t("outfit-color")}</span><select value={customization.characterColor} onChange={(event) => setCustomization((value) => ({ ...value, characterColor: event.target.value as StreetCustomization["characterColor"] }))}><option value="gold">{t("sand-palette")}</option><option value="terracotta">{t("terracotta-palette")}</option><option value="emerald">{t("emerald-outfit")}</option><option value="blue">{t("blue-palette")}</option></select></label>}
+          <div className="customization-actions"><button type="button" className="primary-button" disabled={customizationPending} onClick={async () => {
+            setCustomizationPending(true);
+            try {
+              const response = await fetch("/api/me/street", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(customization) });
+              if (!response.ok) throw new Error("Save failed");
+              setSavedCustomization(customization);
+              closeCustomization(false);
+              setFeedback(t("customization-saved"));
+            } catch { setFeedback(t("customization-failed")); }
+            finally { setCustomizationPending(false); }
+          }}>{customizationPending ? t("sending-cf7655") : t("save-customization")}</button><button type="button" className="secondary-link" onClick={() => closeCustomization()}>{t("cancel-customization")}</button><button type="button" className="reset-customization" onClick={() => setCustomization(defaultStreetCustomization)}>{t("reset-customization")}</button></div>
+        </aside>
+      </div>}
       {activeMessage && <ResponsiveDialog title={activeMessage.isAnonymous ? t("anonymous-message-5f3a7d") : <>{t("message-from-8bfd0d")} <bdi dir="auto">{activeMessage.senderName}</bdi></>} description={t("this-message-is-private-to-the-street--0fa5cf")} onClose={() => setActiveMessage(null)} className="owner-message-dialog">
         <span className="message-lantern" aria-hidden="true">✦</span>
         <p className="owner-private-message" dir="auto">{activeMessage.message}</p>

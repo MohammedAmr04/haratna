@@ -208,3 +208,177 @@ html[lang="en"] .scene-season { direction: ltr; }
 .analytics-consent-actions { display: flex; gap: 8px; }.analytics-consent-actions button { min-height: 42px; padding: 5px 10px; flex: 1; border: 1px solid rgba(233,182,91,.24); border-radius: 10px; color: #f4e9d4; background: rgba(255,255,255,.04); cursor: pointer; font: inherit; font-size: 10px; line-height: 1.5; }.analytics-consent-actions button:first-child { border-color: transparent; color: #182033; background: var(--gold); font-weight: 700; }
 .analytics-settings { position: fixed; z-index: 40; inset-inline-start: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); min-height: 38px; padding: 0 12px; border: 1px solid rgba(233,182,91,.24); border-radius: 999px; color: #e2d2b4; background: rgba(18,28,47,.92); cursor: pointer; font: inherit; font-size: 10px; }
 @media (min-width: 650px) { .analytics-consent { inset-inline-end: 18px; inset-inline-start: auto; margin: 0; }.analytics-settings { inset-inline-start: 18px; } }
+
+/* The street is the page. Product flows keep their contained layouts above. */
+.page-shell.scene-experience {
+  position: relative;
+  width: 100%;
+  max-width: none;
+  min-height: 100svh;
+  padding: 0;
+  overflow: clip;
+  isolation: isolate;
+}
+.scene-experience > .topbar {
+  position: absolute;
+  z-index: 8;
+  inset: 0 0 auto;
+  height: calc(68px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) clamp(18px, 3vw, 48px) 0;
+}
+.scene-experience .scene-card {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  margin: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.scene-experience .scene-topline {
+  position: absolute;
+  z-index: 3;
+  inset: calc(76px + env(safe-area-inset-top)) clamp(18px, 3vw, 48px) auto;
+  height: auto;
+  min-height: 42px;
+  padding: 0;
+  border: 0;
+  pointer-events: none;
+}
+.scene-experience .street-title,
+.scene-experience .scene-top-actions { pointer-events: auto; }
+.scene-experience .street-title {
+  gap: 9px;
+  padding: 9px 13px;
+  border: 1px solid rgba(235,207,163,.12);
+  border-radius: 999px;
+  background: rgba(16,24,43,.54);
+  backdrop-filter: blur(10px);
+}
+.scene-experience .street-count { color: #ddd0b8; }
+.scene-experience .scene-season { display: none; }
+.scene-experience .canvas-stage {
+  width: 100%;
+  height: 100svh;
+  min-height: 560px;
+  background: radial-gradient(ellipse at 50% 52%, #1c2a40 0%, #111a2b 46%, #10182b 78%);
+}
+.scene-experience .scene-vignette {
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(16,24,43,.26), transparent 27%, transparent 75%, rgba(16,24,43,.12)), linear-gradient(0deg, rgba(16,24,43,.45), transparent 24%);
+}
+.customize-button { position: absolute; z-index: 5; inset-inline-end: clamp(18px, 4vw, 64px); top: 50%; min-height: 48px; padding: 0 18px; border: 1px solid rgba(235,207,163,.22); border-radius: 999px; color: #f6e7c9; background: rgba(24,36,57,.76); box-shadow: 0 12px 36px rgba(0,0,0,.24); backdrop-filter: blur(12px); font-weight: 700; cursor: pointer; transform: translateY(-50%); }
+.customize-button span { margin-inline-start: 8px; color: #edbd68; }
+.customization-backdrop { position: fixed; z-index: 30; inset: 0; display: flex; justify-content: flex-end; background: rgba(4,9,17,.5); backdrop-filter: blur(3px); }
+.customization-panel { width: min(420px, 100%); height: 100%; overflow-y: auto; padding: calc(25px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom)); border-inline-start: 1px solid rgba(235,207,163,.16); background: #111a2b; box-shadow: -20px 0 60px rgba(0,0,0,.3); color: #f5ead6; }
+.customization-heading { display: flex; align-items: start; justify-content: space-between; gap: 16px; }.customization-heading h2 { margin: 5px 0 0; font-size: 26px; }.customization-preview-copy { margin: 10px 0 22px; color: #c4b9a7; font-size: 13px; line-height: 1.7; }
+.customization-field { display: grid; gap: 8px; margin: 0 0 17px; font-size: 13px; font-weight: 650; }.customization-field select { width: 100%; min-height: 46px; padding: 0 13px; border: 1px solid rgba(235,207,163,.2); border-radius: 11px; background: #1b2940; color: #f5ead6; font: inherit; }
+.customization-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 24px; }.customization-actions .primary-button { min-height: 46px; }.reset-customization { min-height: 44px; border: 0; color: #d7a982; background: none; text-decoration: underline; cursor: pointer; }
+.scene-experience .intro {
+  position: absolute;
+  z-index: 4;
+  inset-inline-start: clamp(18px, 4vw, 64px);
+  bottom: clamp(90px, 13vh, 142px);
+  width: min(390px, calc(100% - 36px));
+  padding: 0;
+  text-align: start;
+  pointer-events: none;
+  animation: scene-arrive .6s ease-out both;
+}
+.scene-experience .intro > * { pointer-events: auto; }
+.scene-experience .intro .eyebrow { margin-bottom: 8px; font-size: 10px; }
+.scene-experience .intro h1 { font-size: clamp(27px, 3.4vw, 40px); line-height: 1.2; }
+.scene-experience .intro-copy { max-width: 35ch; margin-top: 9px; font-size: 12px; line-height: 1.75; }
+.scene-experience .landing-actions { margin-top: 14px; }
+.scene-experience .primary-button { box-shadow: 0 7px 22px rgba(0,0,0,.18); }
+.scene-experience .scene-controls {
+  inset-inline-start: auto;
+  inset-inline-end: clamp(18px, 4vw, 64px);
+  bottom: 22px;
+}
+.scene-experience .orbit-controls { background: rgba(16,24,43,.6); }
+.scene-experience .drag-hint {
+  bottom: 88px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.scene-experience .ornament-strip {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  inset-inline-start: auto;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  width: auto;
+  max-width: calc(100% - 200px);
+  margin: 0;
+  gap: 8px;
+  transform: translateX(-50%);
+}
+.scene-experience .strip-label { display: none; }
+.scene-experience .ornament-options {
+  gap: 5px;
+  padding: 5px;
+  border: 1px solid rgba(235,207,163,.12);
+  border-radius: 17px;
+  background: rgba(16,24,43,.68);
+  backdrop-filter: blur(12px);
+}
+.scene-experience .ornament-option {
+  min-width: 51px;
+  min-height: 52px;
+  padding: 5px 7px;
+  border-color: transparent;
+  background: transparent;
+}
+.scene-experience .ornament-option:hover,
+.scene-experience .ornament-option:focus-visible { background: rgba(233,182,91,.12); }
+.scene-experience .landing-quiet-links {
+  position: relative;
+  z-index: 1;
+  margin: 6px 0 0;
+  display: flex;
+  justify-content: flex-start;
+  font-size: 10px;
+}
+.scene-experience .landing-quiet-links a { min-height: 44px; display: inline-flex; align-items: center; }
+.owner-content { position: relative; z-index: 1; }
+@keyframes scene-arrive { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
+
+@media (max-width: 650px) {
+  .page-shell.scene-experience { min-height: 100svh; }
+  .scene-experience > .topbar { height: calc(58px + env(safe-area-inset-top)); padding-inline: 14px; }
+  .scene-experience .topbar-note { display: none; }
+  .scene-experience .scene-topline { inset: calc(66px + env(safe-area-inset-top)) 13px auto; min-height: 38px; }
+  .scene-experience .street-title { gap: 6px; padding: 7px 10px; font-size: 10px; }
+  .scene-experience .scene-top-actions { gap: 0; }
+  .scene-experience .capacity-toggle { min-height: 36px; }
+  .scene-experience .canvas-stage { height: 100svh; min-height: 580px; }
+  .scene-experience .intro {
+    inset-inline: 16px;
+    bottom: calc(126px + env(safe-area-inset-bottom));
+    width: auto;
+    max-width: 340px;
+  }
+  .scene-experience .intro .eyebrow { font-size: 9px; }
+  .scene-experience .intro h1 { max-width: 18ch; font-size: clamp(26px, 8vw, 35px); }
+  .scene-experience .intro-copy { max-width: 31ch; font-size: 11px; }
+  .scene-experience .landing-actions { align-items: flex-start; margin-top: 10px; }
+  .scene-experience .landing-actions .primary-button { width: auto; min-height: 44px; }
+  .scene-experience .landing-actions .secondary-link { min-height: 38px; }
+  .scene-experience .ornament-strip { left: 50%; bottom: calc(8px + env(safe-area-inset-bottom)); max-width: calc(100% - 24px); }
+  .scene-experience .ornament-options { gap: 1px; padding: 3px; }
+  .scene-experience .ornament-option { width: clamp(43px, 13vw, 54px); min-width: 0; min-height: 48px; padding-inline: 3px; }
+  .scene-experience .scene-controls { inset-inline-end: 12px; bottom: 67px; }
+  .scene-experience .orbit-controls button { width: 44px; height: 44px; }
+  .scene-experience .drag-hint { bottom: 75px; inset-inline-start: 12px; transform: none; padding: 5px; font-size: 9px; }
+  .customize-button { top: auto; inset-inline: 50% auto; bottom: calc(71px + env(safe-area-inset-bottom)); min-height: 44px; padding-inline: 14px; white-space: nowrap; transform: translateX(-50%); }
+  .customization-backdrop { align-items: flex-end; }.customization-panel { width: 100%; height: min(86svh, 760px); border: 1px solid rgba(235,207,163,.16); border-radius: 22px 22px 0 0; padding: 20px 18px calc(16px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-experience .intro { animation: none; }
+}

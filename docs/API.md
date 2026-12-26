@@ -1,6 +1,6 @@
 # API contracts
 
-JSON over same-origin HTTPS. App Router route handlers, Zod at boundary, server-only services. Contracts below are implementation targets; no live API exists.
+JSON over same-origin HTTPS. App Router route handlers, Zod at boundary, server-only services. Contracts below describe implemented endpoints unless marked proposed.
 
 ## Pages
 / landing; /create create; /access code access; /s/[slug] public street; /my-street private view; /my-street/messages list; /recover request; /recover/verify confirmation; /privacy; /terms. Owner pages enforce session; invalid sessions redirect to /access.
@@ -30,16 +30,18 @@ Public street DTO:
   "ownerName": "محمد",
   "layoutVersion": "v1",
   "theme": "default",
+  "customization": {"buildingPalette":"sand","atmosphere":"night","facadeStyle":"arches","characterPreset":"none","characterColor":"gold"},
   "decorationCount": 1,
   "decorations": [{"id":"example-id","slotId":"rope-1-01","type":"lantern","color":"gold"}]
 }
 ```
-No message, senderName, email, accessCode, internal owner ID or openedAt in public response. Never trust client slot IDs. Enum colors proposed: gold, terracotta, emerald, cream, blue; type list in 3D_SCENE.md.
+No message, senderName, email, accessCode, internal owner ID or openedAt in public response. The customization object contains only allowlisted appearance enums. Never trust client slot IDs. Enum colors proposed: gold, terracotta, emerald, cream, blue; type list in 3D_SCENE.md.
 
 ## Owner endpoints
 | Method / path | Input | Success / behavior |
 |---|---|---|
 | GET /api/me/street | session | public DTO plus unlock state: { status: locked/unlocked/pending, unlockAt, serverNow, emailVerified }; no raw code |
+| PATCH /api/me/street | {buildingPalette,atmosphere,facadeStyle,characterPreset,characterColor} | authenticated owner only; same-origin required; validates enums, saves street appearance and returns saved values |
 | GET /api/me/messages | session + cursor?, limit? | before unlock: locked status + count only; after unlock: bounded list of {id,slotId,type,color,message,senderName,isAnonymous,openedAt,createdAt}, nextCursor |
 | PATCH /api/me/messages/[id] | {opened:true} | only after unlock, server sets openedAt once, own message only |
 | DELETE /api/me/messages/[id] | session | 204; delete owned decoration/message, free slot; before unlock permitted by ornament metadata, with confirmation |

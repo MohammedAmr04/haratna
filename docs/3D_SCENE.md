@@ -9,6 +9,7 @@ Tiny orbitable diorama, not a virtual world. User drags left/right to discover h
 - Gap between buildings across street; sagging ropes span it across multiple depths. Attach points remain visible from several angles.
 - Built-in ambient ornaments (bunting, crescent, lanterns) are distinct from guest decorations. Warm emissive windows, restrained lighting.
 - Camera target at scene center, modest elevated perspective, fit base inside viewport. Dark navy background and optional subtle stars. Shapes gently beveled where inexpensive.
+- Portrait layouts scale the diorama slightly while keeping stable slot coordinates. Bounded zoom is enabled; horizontal orbit remains unrestricted and vertical orbit constrained.
 - Clay appearance: mostly matte rough materials, low metalness except small lantern accents; subtle shadows and warm/cool lighting contrast.
 
 ## Component ownership
@@ -37,6 +38,7 @@ Use 3 rope layers initially, 12 positions per layer (36). Validate spacing with 
 - Lazy load canvas client-side; poster and actions usable before load. Render only on demand wherever possible; if sway enabled, pause offscreen/hidden. Stop/release resources on unmount; avoid render-loop React setState.
 - Test 0, typical, full capacity; context loss, resize, orientation changes. No expensive realtime point light per lantern: emissive material and shared lighting.
 - Fallback: original static poster and HTML ornament list, same guest/owner workflows; if canvas context lost, offer retry then fallback. Reduced motion disables auto movement and decorative oscillation.
+- Built-in lantern sway and preset character idle motion stop when reduced motion is requested or the page is hidden. Characters use original low-poly procedural geometry with preset-specific accessories and outfit color.
 
 ## POC gate
 One responsive standalone route with sample data and 6 ornament variants, original visual scene, orbit, sample click dialog, fallback, keyboard controls. Review looks and actual mobile interaction before persistence work. Do not implement backend in phase 01.
