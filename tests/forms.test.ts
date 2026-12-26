@@ -80,6 +80,7 @@ test("public projection excludes every private message field", () => {
     ownerName: "أمينة",
     layoutVersion: "v1",
     theme: "default",
+    customization: { buildingPalette: "sand", atmosphere: "night", facadeStyle: "arches", characterPreset: "none", characterColor: "gold" },
     decorationCount: 1,
     decorations: [{ id: "dec-1", slotId: "v1-rope-a-02", type: "lantern", color: "gold" }],
   });

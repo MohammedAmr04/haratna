@@ -10,6 +10,7 @@ Goal: learn whether the creation → sharing → decoration → return loop work
 | street_created | creation API success shown once | none |
 | share_clicked | share intent | channel category, surface |
 | street_visited | public view | none |
+| scene_interacted | first meaningful drag or orbit-button interaction per visit | input category |
 | scene_rotated | first meaningful rotation per visit | input type |
 | decoration_started | picker opened | surface |
 | decoration_selected | confirmed type selection | type, palette color |
@@ -38,7 +39,7 @@ Define windows: same session for form funnel, 7 days from creation for activatio
 Test event names once per success; simulate failure/retry, verify redaction, disabled analytics and no effect on product availability. Never track each drag frame or message text.
 
 ## Initial client integration
-The first implementation sends only `landing_viewed`, `create_street_started`, `street_created`, `share_clicked`, `street_visited`, `decoration_started`, `decoration_selected`, and `decoration_submitted` through PostHog's capture endpoint. It captures only the small enum properties passed at the call sites. No URL or referrer is sent. Person profiles are disabled. There is no PostHog SDK, autocapture, or automatic pageviews/pageleaves.
+The implementation sends allowlisted `landing_viewed`, `create_street_started`, `street_created`, `share_clicked`, `street_visited`, `scene_interacted`, `decoration_started`, `decoration_selected`, and `decoration_submitted` through PostHog's capture endpoint. It captures only the small enum properties passed at the call sites. No URL or referrer is sent. Person profiles are disabled. There is no PostHog SDK, autocapture, or automatic pageviews/pageleaves.
 
 Microsoft Clarity loads only after explicit opt-in and only on `/`, `/create`, `/en`, and `/en/create`. All form values and the private owner code are marked for masking. Clarity consent is withdrawn on opt-out and on navigation to public street, owner dashboard, access, or recovery routes. Configure IP handling and data retention in the PostHog project before adding its token to Vercel.
 

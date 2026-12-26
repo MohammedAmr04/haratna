@@ -1,4 +1,5 @@
 import { sceneSlots, type OrnamentType } from "../scene/slots";
+import { defaultStreetCustomization, type StreetCustomization } from "../scene/customization";
 
 export type PublicDecoration = {
   id: string;
@@ -26,6 +27,7 @@ export type PublicStreet = {
   ownerName: string;
   layoutVersion: "v1";
   theme: "default";
+  customization: StreetCustomization;
   decorationCount: number;
   decorations: PublicDecoration[];
 };
@@ -34,6 +36,7 @@ export function toPublicStreet(input: {
   publicSlug: string;
   ownerName: string;
   decorations: DecorationWithMessage[];
+  customization?: StreetCustomization;
 }): PublicStreet {
   const decorations = input.decorations.map(({ id, slotId, type, color }) => ({ id, slotId, type, color }));
   return {
@@ -41,6 +44,7 @@ export function toPublicStreet(input: {
     ownerName: input.ownerName,
     layoutVersion: "v1",
     theme: "default",
+    customization: input.customization ?? defaultStreetCustomization,
     decorationCount: decorations.length,
     decorations,
   };

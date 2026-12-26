@@ -50,3 +50,6 @@ Accept the public slug (or a pasted street link) and private access code. Keep t
 - Drag must not open a message; separate click/tap by movement threshold. Provide reset and labeled rotate controls.
 - Decorative sway/glow and reveal subtle; reduced-motion sets static ornament motion, no auto-orbit; user-controlled rotation remains available.
 - Ramadan audio is a looping background track that continues across pages. Try to start the saved choice on load; if the browser blocks audible autoplay, retry on the first user interaction. Keep a speaker control in the header with three tracks and a fourth sound-off choice; persist the selection locally and never send it to analytics. Loading uses poster; error and empty states retain actions.
+
+## Immersive street personalization
+The owner scene offers a floating “خصص حارتك” action. Its responsive side panel becomes a bottom sheet on phones and previews palette, facade, atmosphere, and optional character changes in the live scene. Cancel restores saved settings; reset previews defaults; save writes only the owner street appearance. Public links receive the same allowlisted appearance values. Preset characters are original procedural figures, with optional outfit color and gentle reduced-motion-aware idle movement.

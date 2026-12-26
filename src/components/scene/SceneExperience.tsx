@@ -7,6 +7,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { PublicDecoration } from "@/lib/demo/public-street";
 import type { OrnamentType } from "@/lib/scene/slots";
+import type { StreetCustomization } from "@/lib/scene/customization";
+import { defaultStreetCustomization } from "@/lib/scene/customization";
 import { SiteHeader } from "@/components/product/SiteHeader";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -40,14 +42,18 @@ export default function SceneExperience({
   ownerName = "أمينة",
   decorationCount = 6,
   ornaments,
+  customization = defaultStreetCustomization,
   onDecorationSelect,
+  onCustomize,
   onLanguageSwitch,
 }: {
   mode?: SceneExperienceMode;
   ownerName?: string;
   decorationCount?: number;
-  ornaments?: PublicDecoration[];
+  ornaments?: (PublicDecoration & { openedAt?: Date | null })[];
+  customization?: StreetCustomization;
   onDecorationSelect?: (slotId: string) => void;
+  onCustomize?: (trigger: HTMLButtonElement) => void;
   onLanguageSwitch?: () => boolean;
 }) {
   const locale = useLocale();
@@ -124,11 +130,13 @@ export default function SceneExperience({
               onFallback={() => setWebglAvailable(false)}
               fullCapacity={fullCapacity}
               ornaments={ornaments}
+              customization={customization}
               locale={locale}
               key={retryKey}
             />
           )}
           <div className="scene-vignette" aria-hidden="true" />
+          {mode === "owner" && <button className="customize-button" type="button" onClick={(event) => onCustomize?.(event.currentTarget)}>{t("customize-your-hara")} <span aria-hidden="true">✦</span></button>}
           <div className="drag-hint"><span className="drag-arrows" aria-hidden="true">↔</span> {t("drag-to-explore-ccb71b")}</div>
         </div>
         <div className="scene-controls">

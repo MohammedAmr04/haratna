@@ -5,7 +5,7 @@ PostgreSQL + Prisma. Use UUIDs for entities, UTC timestamps, database-generated 
 ## Entities
 | Entity | Fields |
 |---|---|
-| Street | id PK, publicSlug unique, ownerName, layoutVersion, theme (default), accessCodeDigest unique, email nullable, emailVerifiedAt nullable, createdAt, updatedAt |
+| Street | id PK, publicSlug unique, ownerName, layoutVersion, theme (default), buildingPalette, atmosphere, facadeStyle, characterPreset, characterColor, accessCodeDigest unique, email nullable, emailVerifiedAt nullable, createdAt, updatedAt |
 | Decoration | id PK, streetId FK, slotId, type enum, color enum, senderName nullable, isAnonymous, message text, openedAt nullable, createdAt |
 | Session | id PK, streetId FK, tokenDigest unique, expiresAt, createdAt, revokedAt nullable |
 | EmailToken | id PK, streetId FK, purpose (verify/recover), targetEmail, tokenDigest unique, expiresAt, usedAt nullable, createdAt |
@@ -14,6 +14,7 @@ PostgreSQL + Prisma. Use UUIDs for entities, UTC timestamps, database-generated 
 | RateLimitBucket | hashed identifier, purpose, windowStart, count, expiresAt (if DB-backed rate limiting) |
 
 Street 1:N decoration, session, email tokens.
+Street personalization stays on the Street row so public links show the saved appearance. Zod allowlists values at the owner API boundary; the migration supplies defaults for existing streets. Updates touch only these five fields and never touch Decoration rows.
 Email need not be unique: each street has independent ownership. Recovery email can contain separate links for matching verified streets; rate limit total sends. Never expose matches in public response. Address comparison should follow conservative normalization; do not conflate unrelated addresses with provider-specific dot/plus rules.
 
 Public slug: a 12-character URL-safe random identifier for new streets (legacy 24-character slugs remain valid), distinct from the access code. It is public and is not an authentication secret. Code digest: deterministic keyed HMAC over the canonical 8-character Crockford code for indexed lookup; legacy 26-character codes remain valid until rotated. Keep the pepper outside the database. Session and email token digests: hash random tokens (or HMAC). Do not persist plaintext codes or tokens. Use constant-time comparisons where applicable. No reversible access code.

@@ -267,8 +267,16 @@ html[lang="en"] .scene-season { direction: ltr; }
   background: radial-gradient(ellipse at 50% 52%, #1c2a40 0%, #111a2b 46%, #10182b 78%);
 }
 .scene-experience .scene-vignette {
+  pointer-events: none;
   background: linear-gradient(90deg, rgba(16,24,43,.26), transparent 27%, transparent 75%, rgba(16,24,43,.12)), linear-gradient(0deg, rgba(16,24,43,.45), transparent 24%);
 }
+.customize-button { position: absolute; z-index: 5; inset-inline-end: clamp(18px, 4vw, 64px); top: 50%; min-height: 48px; padding: 0 18px; border: 1px solid rgba(235,207,163,.22); border-radius: 999px; color: #f6e7c9; background: rgba(24,36,57,.76); box-shadow: 0 12px 36px rgba(0,0,0,.24); backdrop-filter: blur(12px); font-weight: 700; cursor: pointer; transform: translateY(-50%); }
+.customize-button span { margin-inline-start: 8px; color: #edbd68; }
+.customization-backdrop { position: fixed; z-index: 30; inset: 0; display: flex; justify-content: flex-end; background: rgba(4,9,17,.5); backdrop-filter: blur(3px); }
+.customization-panel { width: min(420px, 100%); height: 100%; overflow-y: auto; padding: calc(25px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom)); border-inline-start: 1px solid rgba(235,207,163,.16); background: #111a2b; box-shadow: -20px 0 60px rgba(0,0,0,.3); color: #f5ead6; }
+.customization-heading { display: flex; align-items: start; justify-content: space-between; gap: 16px; }.customization-heading h2 { margin: 5px 0 0; font-size: 26px; }.customization-preview-copy { margin: 10px 0 22px; color: #c4b9a7; font-size: 13px; line-height: 1.7; }
+.customization-field { display: grid; gap: 8px; margin: 0 0 17px; font-size: 13px; font-weight: 650; }.customization-field select { width: 100%; min-height: 46px; padding: 0 13px; border: 1px solid rgba(235,207,163,.2); border-radius: 11px; background: #1b2940; color: #f5ead6; font: inherit; }
+.customization-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 24px; }.customization-actions .primary-button { min-height: 46px; }.reset-customization { min-height: 44px; border: 0; color: #d7a982; background: none; text-decoration: underline; cursor: pointer; }
 .scene-experience .intro {
   position: absolute;
   z-index: 4;
@@ -368,6 +376,8 @@ html[lang="en"] .scene-season { direction: ltr; }
   .scene-experience .scene-controls { inset-inline-end: 12px; bottom: 67px; }
   .scene-experience .orbit-controls button { width: 44px; height: 44px; }
   .scene-experience .drag-hint { bottom: 75px; inset-inline-start: 12px; transform: none; padding: 5px; font-size: 9px; }
+  .customize-button { top: auto; inset-inline: 50% auto; bottom: calc(71px + env(safe-area-inset-bottom)); min-height: 44px; padding-inline: 14px; white-space: nowrap; transform: translateX(-50%); }
+  .customization-backdrop { align-items: flex-end; }.customization-panel { width: 100%; height: min(86svh, 760px); border: 1px solid rgba(235,207,163,.16); border-radius: 22px 22px 0 0; padding: 20px 18px calc(16px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .scene-experience .intro { animation: none; }

@@ -38,6 +38,7 @@ export async function renderOwnerStreetPage(locale: Locale) {
     unlockAt: string | null;
     hasEmail: boolean;
     emailVerified: boolean;
+    customization: import("@/lib/scene/customization").StreetCustomization;
   };
   try {
     const result = await response.json() as { data: typeof summary };
@@ -53,6 +54,7 @@ export async function renderOwnerStreetPage(locale: Locale) {
     unlockAt={summary.unlockAt}
     hasEmail={summary.hasEmail}
     emailVerified={summary.emailVerified}
+    customization={summary.customization}
   />;
 }
 

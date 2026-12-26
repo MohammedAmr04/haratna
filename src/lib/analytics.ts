@@ -8,6 +8,7 @@ export type AnalyticsEvent =
   | { name: "street_created"; properties: Record<string, never> }
   | { name: "share_clicked"; properties: { channel: "native_share" | "clipboard"; surface: "created_street" | "public_street" } }
   | { name: "street_visited"; properties: Record<string, never> }
+  | { name: "scene_interacted"; properties: { input: "drag" | "button" } }
   | { name: "decoration_started"; properties: { surface: "public_street" } }
   | { name: "decoration_selected"; properties: { type: OrnamentType; color: AnalyticsDecorationColor } }
   | { name: "decoration_submitted"; properties: { type: OrnamentType; color: AnalyticsDecorationColor } };
@@ -23,6 +24,7 @@ const allowedProperties: Record<AnalyticsEvent["name"], string[]> = {
   street_created: [],
   share_clicked: ["channel", "surface"],
   street_visited: [],
+  scene_interacted: ["input"],
   decoration_started: ["surface"],
   decoration_selected: ["type", "color"],
   decoration_submitted: ["type", "color"],

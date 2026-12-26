@@ -3,16 +3,20 @@
 import { Canvas, useThree } from "@react-three/fiber";
 import type { ThreeEvent } from "@react-three/fiber";
 import { Html, OrbitControls } from "@react-three/drei";
+import { useFrame } from "@react-three/fiber";
 import { Component, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentRef, ReactNode, RefObject } from "react";
 import * as THREE from "three";
 import type { OrnamentType } from "@/lib/scene/slots";
 import { fullCapacityOrnaments, sampleOrnaments, sceneSlots } from "@/lib/scene/slots";
 import type { PublicDecoration } from "@/lib/demo/public-street";
+import { defaultStreetCustomization, type StreetCustomization } from "@/lib/scene/customization";
 import type { Locale } from "@/lib/i18n";
 import { messageFor } from "@/lib/i18n/messages";
+import { scenePresentationForAspect } from "@/lib/scene/presentation";
+import { track } from "@/lib/analytics";
 
-type Props = { onOrnamentClick: (slotId: string) => void; onFallback: () => void; fullCapacity: boolean; ornaments?: PublicDecoration[]; locale: Locale };
+type Props = { onOrnamentClick: (slotId: string) => void; onFallback: () => void; fullCapacity: boolean; ornaments?: (PublicDecoration & { openedAt?: Date | null })[]; customization?: StreetCustomization; locale: Locale };
 
 class SceneErrorBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -80,8 +84,8 @@ function Balcony({ x, y, z, width }: { x: number; y: number; z: number; width: n
   );
 }
 
-function EgyptianHouse({ position, rotation = 0, width, height, depth, color, variant = 0 }: {
-  position: [number, number, number]; rotation?: number; width: number; height: number; depth: number; color: string; variant?: number;
+function EgyptianHouse({ position, rotation = 0, width, height, depth, color, variant = 0, facadeStyle }: {
+  position: [number, number, number]; rotation?: number; width: number; height: number; depth: number; color: string; variant?: number; facadeStyle: StreetCustomization["facadeStyle"];
 }) {
   const floors = height > 2.3 ? 3 : 2;
   const floorHeight = height / floors;
@@ -102,9 +106,10 @@ function EgyptianHouse({ position, rotation = 0, width, height, depth, color, va
       <mesh position={[0, height + 0.1, 0]} castShadow><boxGeometry args={[width + 0.16, 0.18, depth + 0.15]} /><meshStandardMaterial color="#e0b782" roughness={0.88} /></mesh>
       <mesh position={[0, height + 0.24, 0]}><boxGeometry args={[width * 0.8, 0.08, depth * 0.8]} /><meshStandardMaterial color="#9d6c51" roughness={0.92} /></mesh>
       {variant === 1 && <mesh position={[width * 0.26, height + 0.48, 0]}><cylinderGeometry args={[0.2, 0.25, 0.45, 7]} /><meshStandardMaterial color="#b27755" roughness={0.92} /></mesh>}
+      {facadeStyle === "rooftops" && <mesh position={[0, height + 0.34, 0]}><boxGeometry args={[width * 0.55, 0.22, depth * 0.55]} /><meshStandardMaterial color="#bb8b65" roughness={0.94} /></mesh>}
       <mesh position={[-width * 0.28, 0.43, depth / 2 + 0.04]}><boxGeometry args={[0.31, 0.72, 0.11]} /><meshStandardMaterial color="#81513f" roughness={0.92} /></mesh>
       <mesh position={[-width * 0.28, 0.63, depth / 2 + 0.104]}><circleGeometry args={[0.15, 10, 0, Math.PI]} /><meshStandardMaterial color="#81513f" roughness={0.92} /></mesh>
-      {Array.from({ length: 5 }, (_, i) => <mesh key={i} position={[-width / 2 + 0.15 + i * ((width - 0.3) / 4), height - 0.08, depth / 2 + 0.105]}><boxGeometry args={[0.045, 0.32, 0.045]} /><meshStandardMaterial color="#bd895e" roughness={0.9} /></mesh>)}
+      {Array.from({ length: facadeStyle === "mashrabiya" ? 8 : 5 }, (_, i) => <mesh key={i} position={[-width / 2 + 0.15 + i * ((width - 0.3) / (facadeStyle === "mashrabiya" ? 7 : 4)), height - 0.08, depth / 2 + 0.105]}><boxGeometry args={[facadeStyle === "mashrabiya" ? 0.03 : 0.045, 0.32, 0.045]} /><meshStandardMaterial color="#bd895e" roughness={0.9} /></mesh>)}
     </group>
   );
 }
@@ -169,8 +174,10 @@ function Bunting() {
   return <mesh rotation={[0, 0, Math.PI]}><coneGeometry args={[0.16, 0.25, 3]} /><meshStandardMaterial color="#d08050" roughness={0.86} side={THREE.DoubleSide} /></mesh>;
 }
 
-function Ornament({ type, color, onClick, onPointer }: { type: OrnamentType; color: string; onClick: (event: ThreeEvent<MouseEvent>) => void; onPointer: (event: ThreeEvent<PointerEvent>) => void }) {
-  return <group onClick={onClick} onPointerOver={onPointer} onPointerOut={onPointer}>
+function Ornament({ type, color, onClick, onPointer, highlight = false }: { type: OrnamentType; color: string; onClick: (event: ThreeEvent<MouseEvent>) => void; onPointer: (event: ThreeEvent<PointerEvent>) => void; highlight?: boolean }) {
+  const [hovered, setHovered] = useState(false);
+  return <group scale={hovered ? 1.12 : 1} onClick={onClick} onPointerOver={(event) => { setHovered(true); onPointer(event); }} onPointerOut={(event) => { setHovered(false); onPointer(event); }}>
+    {highlight && <mesh position={[0, -0.02, -0.015]}><torusGeometry args={[0.19, 0.018, 5, 16]} /><meshBasicMaterial color="#edbd68" transparent opacity={0.82} /></mesh>}
     <mesh position={[0, 0.12, 0]}><cylinderGeometry args={[0.013, 0.013, 0.22, 5]} /><meshStandardMaterial color="#83654b" roughness={0.95} /></mesh>
     <group position={[0, -0.015, 0]} scale={type === "bunting" ? [0.8, 0.8, 0.8] : [1, 1, 1]}>
       {type === "lantern" && <Lantern />}
@@ -185,7 +192,20 @@ function Ornament({ type, color, onClick, onPointer }: { type: OrnamentType; col
 }
 
 function BuiltInLantern({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
-  return <group position={position} scale={scale}><Lantern /></group>;
+  const group = useRef<THREE.Group>(null);
+  const [reducedMotion, setReducedMotion] = useState(true);
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReducedMotion(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  useFrame(({ clock }) => {
+    if (!group.current || reducedMotion || document.visibilityState !== "visible") return;
+    group.current.rotation.z = Math.sin(clock.elapsedTime * 0.8 + position[0]) * 0.035;
+  });
+  return <group ref={group} position={position} scale={scale}><Lantern /></group>;
 }
 
 function StreetPlatform() {
@@ -197,8 +217,9 @@ function StreetPlatform() {
   </group>;
 }
 
-function StreetDecor({ onSelect, onPointer, fullCapacity, ornaments: ornamentsOverride }: { onSelect: (id: string) => void; onPointer: (event: ThreeEvent<PointerEvent>) => void; fullCapacity: boolean; ornaments?: PublicDecoration[] }) {
-  const ornaments = new Map((ornamentsOverride ?? (fullCapacity ? fullCapacityOrnaments : sampleOrnaments)).map((item) => [item.slotId, item]));
+function StreetDecor({ onSelect, onPointer, fullCapacity, ornaments: ornamentsOverride }: { onSelect: (id: string) => void; onPointer: (event: ThreeEvent<PointerEvent>) => void; fullCapacity: boolean; ornaments?: (PublicDecoration & { openedAt?: Date | null })[] }) {
+  const ornaments = new Map<string, { type: OrnamentType; color: string; openedAt?: Date | null }>();
+  for (const item of ornamentsOverride ?? (fullCapacity ? fullCapacityOrnaments : sampleOrnaments)) ornaments.set(item.slotId, item);
   return <group>
     <SoftRope from={[-2.86, 1.72, 0.5]} to={[2.86, 1.72, 0.5]} sag={0.19} />
     <SoftRope from={[-2.9, 1.55, 0.82]} to={[2.9, 1.55, 0.82]} sag={0.26} />
@@ -206,7 +227,7 @@ function StreetDecor({ onSelect, onPointer, fullCapacity, ornaments: ornamentsOv
     {sceneSlots.map((slot, index) => {
       const sample = ornaments.get(slot.id);
       if (sample) return <group key={slot.id} position={slot.position} rotation={slot.rotation}>
-        <Ornament type={sample.type} color={sample.color} onClick={(event) => { event.stopPropagation(); onSelect(slot.id); }} onPointer={onPointer} />
+        <Ornament type={sample.type} color={sample.color} highlight={sample.openedAt === null} onClick={(event) => { event.stopPropagation(); onSelect(slot.id); }} onPointer={onPointer} />
       </group>;
       if (index % 2 === 0) return <mesh key={slot.id} position={[slot.position[0], slot.position[1] - 0.01, slot.position[2]]}><coneGeometry args={[0.12, 0.18, 3]} /><meshStandardMaterial color={index % 4 ? "#c47954" : "#487f79"} roughness={0.88} side={THREE.DoubleSide} /></mesh>;
       return <mesh key={slot.id} position={[slot.position[0], slot.position[1] - 0.02, slot.position[2]]}><sphereGeometry args={[0.045, 7, 5]} /><meshStandardMaterial color="#edc16c" emissive="#ce8b38" emissiveIntensity={0.3} roughness={0.5} /></mesh>;
@@ -221,45 +242,82 @@ function StreetDecor({ onSelect, onPointer, fullCapacity, ornaments: ornamentsOv
   </group>;
 }
 
-function Diorama({ onSelect, onPointer, fullCapacity, ornaments }: { onSelect: (id: string) => void; onPointer: (event: ThreeEvent<PointerEvent>) => void; fullCapacity: boolean; ornaments?: PublicDecoration[] }) {
+function RamadanCharacter({ preset, outfitColor }: { preset: Exclude<StreetCustomization["characterPreset"], "none">; outfitColor: StreetCustomization["characterColor"] }) {
+  const group = useRef<THREE.Group>(null);
+  const [reducedMotion, setReducedMotion] = useState(true);
+  const outfit = { gold: "#c49346", terracotta: "#aa5f45", emerald: "#477e70", blue: "#536f9a" }[outfitColor];
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReducedMotion(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  useFrame(({ clock }) => {
+    if (group.current && !reducedMotion && document.visibilityState === "visible") group.current.rotation.y = Math.sin(clock.elapsedTime * 0.55) * 0.035;
+  });
+  return <group ref={group} position={[2.45, 0.37, 1.1]} scale={0.82}>
+    <mesh position={[0, 0.46, 0]}><cylinderGeometry args={[0.24, 0.3, 0.68, 7]} /><meshStandardMaterial color={outfit} roughness={0.94} /></mesh>
+    <mesh position={[0, 0.98, 0]}><sphereGeometry args={[0.2, 10, 8]} /><meshStandardMaterial color="#b97853" roughness={0.9} /></mesh>
+    <mesh position={[0, 1.15, 0]}><coneGeometry args={[0.16, 0.2, 5]} /><meshStandardMaterial color="#75413b" roughness={0.86} /></mesh>
+    <mesh position={[-0.07, 1, 0.175]}><sphereGeometry args={[0.022, 6, 5]} /><meshBasicMaterial color="#261d1b" /></mesh>
+    <mesh position={[0.07, 1, 0.175]}><sphereGeometry args={[0.022, 6, 5]} /><meshBasicMaterial color="#261d1b" /></mesh>
+    <mesh position={[-0.29, 0.52, 0]} rotation={[0, 0, -0.28]}><cylinderGeometry args={[0.055, 0.055, 0.38, 6]} /><meshStandardMaterial color="#b97853" /></mesh>
+    <mesh position={[0.29, 0.52, 0]} rotation={[0, 0, 0.28]}><cylinderGeometry args={[0.055, 0.055, 0.38, 6]} /><meshStandardMaterial color="#b97853" /></mesh>
+    {preset === "mesaharaty" && <group position={[0.38, 0.38, 0.12]} rotation={[Math.PI / 2, 0, 0]}><mesh><cylinderGeometry args={[0.12, 0.12, 0.2, 8]} /><meshStandardMaterial color="#477f77" /></mesh><mesh position={[0, 0.11, 0]}><cylinderGeometry args={[0.12, 0.12, 0.025, 8]} /><meshStandardMaterial color="#efdbb1" /></mesh></group>}
+    {preset === "lantern-carrier" && <group position={[0.38, 0.8, 0.05]} scale={0.7}><Lantern /></group>}
+    {preset === "storyteller" && <mesh position={[0.38, 0.62, 0.04]} rotation={[0, 0, -0.25]}><boxGeometry args={[0.2, 0.28, 0.05]} /><meshStandardMaterial color="#e8d8b6" roughness={0.9} /></mesh>}
+    {preset === "neighbor" && <mesh position={[0, 0.1, 0]}><cylinderGeometry args={[0.09, 0.09, 0.2, 6]} /><meshStandardMaterial color="#45362e" /></mesh>}
+  </group>;
+}
+
+function Diorama({ onSelect, onPointer, fullCapacity, ornaments, customization }: { onSelect: (id: string) => void; onPointer: (event: ThreeEvent<PointerEvent>) => void; fullCapacity: boolean; ornaments?: (PublicDecoration & { openedAt?: Date | null })[]; customization: StreetCustomization }) {
+  const houseColors = customization.buildingPalette === "terracotta" ? ["#b96d51", "#ce8964", "#a95746"] : customization.buildingPalette === "blue" ? ["#657b98", "#8593a6", "#5d7189"] : ["#c18c65", "#d4ac7b", "#b97b5e"];
   return <group>
     <StreetPlatform />
-    <EgyptianHouse position={[-1.55, 0, -0.7]} width={1.35} height={2.35} depth={1.08} color="#c18c65" variant={0} />
-    <EgyptianHouse position={[0, 0, -0.96]} width={1.42} height={2.75} depth={1.08} color="#d4ac7b" variant={1} />
-    <EgyptianHouse position={[1.55, 0, -0.71]} width={1.35} height={2.35} depth={1.08} color="#b97b5e" variant={2} />
+    <EgyptianHouse position={[-1.55, 0, -0.7]} width={1.35} height={2.35} depth={1.08} color={houseColors[0]} variant={0} facadeStyle={customization.facadeStyle} />
+    <EgyptianHouse position={[0, 0, -0.96]} width={1.42} height={2.75} depth={1.08} color={houseColors[1]} variant={1} facadeStyle={customization.facadeStyle} />
+    <EgyptianHouse position={[1.55, 0, -0.71]} width={1.35} height={2.35} depth={1.08} color={houseColors[2]} variant={2} facadeStyle={customization.facadeStyle} />
     <StreetDecor onSelect={onSelect} onPointer={onPointer} fullCapacity={fullCapacity} ornaments={ornaments} />
     <mesh position={[0, 0.38, 0.25]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.54, 32]} /><meshStandardMaterial color="#bda080" roughness={1} /></mesh>
     <mesh position={[0, 0.405, 0.2]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.49, 0.52, 32]} /><meshStandardMaterial color="#94785f" roughness={1} /></mesh>
+    {customization.characterPreset !== "none" && <RamadanCharacter preset={customization.characterPreset} outfitColor={customization.characterColor} />}
   </group>;
 }
 
 function SceneLighting() {
   return <>
-    <ambientLight intensity={1.55} color="#c5d1f4" />
-    <hemisphereLight args={["#c8d3f4", "#624e43", 1.15]} />
-    <directionalLight position={[-4, 7, 5]} intensity={2.2} color="#ffe0ac" castShadow shadow-mapSize={[512, 512]} shadow-bias={-0.0004} />
-    <directionalLight position={[4, 4, -4]} intensity={1.05} color="#8ca0d1" />
-    <pointLight position={[0, 2.2, 1]} intensity={8} distance={5} color="#e3a34e" />
+    <ambientLight intensity={1.05} color="#c5d1f4" />
+    <hemisphereLight args={["#c8d3f4", "#624e43", 0.75]} />
+    <directionalLight position={[-4, 7, 5]} intensity={1.65} color="#ffe0ac" castShadow shadow-mapSize={[512, 512]} shadow-bias={-0.0004} />
+    <directionalLight position={[4, 4, -4]} intensity={0.8} color="#8ca0d1" />
+    <pointLight position={[0, 2.2, 1]} intensity={4.8} distance={5} color="#e3a34e" />
   </>;
 }
 
-function SceneContents({ onSelect, onPointer, fullCapacity, controls, ornaments }: { onSelect: (id: string) => void; onPointer: (event: ThreeEvent<PointerEvent>) => void; fullCapacity: boolean; controls: RefObject<ComponentRef<typeof OrbitControls> | null>; ornaments?: PublicDecoration[] }) {
+function SceneContents({ onSelect, onPointer, fullCapacity, controls, ornaments, customization }: { onSelect: (id: string) => void; onPointer: (event: ThreeEvent<PointerEvent>) => void; fullCapacity: boolean; controls: RefObject<ComponentRef<typeof OrbitControls> | null>; ornaments?: (PublicDecoration & { openedAt?: Date | null })[]; customization: StreetCustomization }) {
+  const size = useThree((state) => state.size);
+  const presentation = scenePresentationForAspect(size.width / Math.max(size.height, 1));
   return <>
     <SceneLighting />
-    <Diorama onSelect={onSelect} onPointer={onPointer} fullCapacity={fullCapacity} ornaments={ornaments} />
+    <group scale={presentation.scale}>
+      <Diorama onSelect={onSelect} onPointer={onPointer} fullCapacity={fullCapacity} ornaments={ornaments} customization={customization} />
+    </group>
     <OrbitControls
       ref={controls}
-      makeDefault enablePan={false} enableZoom={false} enableDamping dampingFactor={0.085}
+      makeDefault enablePan={false} enableZoom minDistance={7.2} maxDistance={12.5} enableDamping dampingFactor={0.085}
+      target={[0, presentation.targetY, 0]}
       minPolarAngle={0.95} maxPolarAngle={1.4} rotateSpeed={0.72}
       minAzimuthAngle={-Infinity} maxAzimuthAngle={Infinity}
     />
   </>;
 }
 
-export function StreetScene({ onOrnamentClick, onFallback, fullCapacity, ornaments, locale }: Props) {
+export function StreetScene({ onOrnamentClick, onFallback, fullCapacity, ornaments, customization = defaultStreetCustomization, locale }: Props) {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const dragged = useRef(false);
+  const interactionTracked = useRef(false);
   const [hint, setHint] = useState(true);
 
   useEffect(() => {
@@ -271,6 +329,7 @@ export function StreetScene({ onOrnamentClick, onFallback, fullCapacity, ornamen
         orbit.setAzimuthalAngle(orbit.getAzimuthalAngle() + custom.detail);
         orbit.update();
       }
+      if (!interactionTracked.current) { interactionTracked.current = true; track({ name: "scene_interacted", properties: { input: "button" } }); }
       setHint(false);
     };
     const reset = () => {
@@ -288,6 +347,7 @@ export function StreetScene({ onOrnamentClick, onFallback, fullCapacity, ornamen
     if (Math.hypot(event.clientX - pointerStart.current.x, event.clientY - pointerStart.current.y) > 8) {
       dragged.current = true;
       setHint(false);
+      if (!interactionTracked.current) { interactionTracked.current = true; track({ name: "scene_interacted", properties: { input: "drag" } }); }
     }
   };
 
@@ -307,11 +367,11 @@ export function StreetScene({ onOrnamentClick, onFallback, fullCapacity, ornamen
       }}
       onPointerMissed={() => { pointerStart.current = null; }}
     >
-      <color attach="background" args={["#10182b"]} />
-      <fog attach="fog" args={["#10182b", 11, 22]} />
+      <color attach="background" args={[customization.atmosphere === "sunset" ? "#30233a" : customization.atmosphere === "suhoor" ? "#172a39" : "#10182b"]} />
+      <fog attach="fog" args={[customization.atmosphere === "sunset" ? "#30233a" : customization.atmosphere === "suhoor" ? "#172a39" : "#10182b", 11, 22]} />
       <ContextLossHandler onFallback={onFallback} />
       <Suspense fallback={<LoadingPoster locale={locale} />}>
-        <SceneContents onSelect={(slotId) => { if (!dragged.current) onOrnamentClick(slotId); }} onPointer={handlePointer} fullCapacity={fullCapacity} controls={controls} ornaments={ornaments} />
+        <SceneContents onSelect={(slotId) => { if (!dragged.current) onOrnamentClick(slotId); }} onPointer={handlePointer} fullCapacity={fullCapacity} controls={controls} ornaments={ornaments} customization={customization} />
       </Suspense>
     </Canvas>
     <div className={`scene-stars ${hint ? "" : "scene-stars-faded"}`} aria-hidden="true">✦　 ·　　✧　 ·　　 ✧　·　 ✦</div>
