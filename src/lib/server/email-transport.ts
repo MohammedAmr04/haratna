@@ -1,4 +1,5 @@
 import "server-only";
+import nodemailer from "nodemailer";
 import { getApplicationOrigin, getServerEnv } from "./env";
 import type { Locale } from "../i18n";
 import { oneTimeEmailContent } from "./email-content";
@@ -25,22 +26,18 @@ export async function sendOneTimeLinkEmail(input: {
   const env = getServerEnv();
   const { url, subject, body } = oneTimeEmailContent({ ...input, locale: input.locale ?? "ar-EG", origin: getApplicationOrigin(input.requestOrigin) });
 
-  if (process.env.NODE_ENV !== "production" && (env.EMAIL_TRANSPORT === "mock" || !env.RESEND_API_KEY)) {
+  if (process.env.NODE_ENV !== "production" && env.EMAIL_TRANSPORT !== "gmail") {
     mockMailbox.push({ to: input.to, subject, url });
     return;
   }
 
-  if (!env.RESEND_API_KEY || !env.EMAIL_FROM) throw new Error("Email transport is not configured.");
+  if (env.EMAIL_TRANSPORT !== "gmail" || !env.GMAIL_USER || !env.GMAIL_APP_PASSWORD || !env.EMAIL_FROM) {
+    throw new Error("Email transport is not configured.");
+  }
 
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${env.RESEND_API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ from: env.EMAIL_FROM, to: [input.to], subject, text: body }),
-    signal: AbortSignal.timeout(10_000),
+  const transporter = nodemailer.createTransport({
+    service: "gmail",
+    auth: { user: env.GMAIL_USER, pass: env.GMAIL_APP_PASSWORD },
   });
-
-  if (!response.ok) throw new Error("Email delivery failed.");
+  await transporter.sendMail({ from: env.EMAIL_FROM, to: input.to, subject, text: body });
 }
