@@ -38,6 +38,7 @@ export function OwnerDashboard({
   const [pending, setPending] = useState(false);
   const [messages, setMessages] = useState<OwnerMessage[]>([]);
   const [messagesLoading, setMessagesLoading] = useState(isUnlocked);
+  const [messagesError, setMessagesError] = useState(false);
   const [activeMessage, setActiveMessage] = useState<OwnerMessage | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
   const [inboxOpen, setInboxOpen] = useState(false);
@@ -64,9 +65,17 @@ export function OwnerDashboard({
         if (!response.ok) throw new Error("Messages unavailable");
         const payload = await response.json() as { data?: { locked: boolean; messages?: OwnerMessage[] } };
         if (!payload.data || payload.data.locked) throw new Error("Messages locked");
-        if (current) setMessages(payload.data.messages ?? []);
+        if (current) {
+          setMessages(payload.data.messages ?? []);
+          setMessagesError(false);
+        }
       })
-      .catch(() => { if (current) setFeedback(t("we-couldn-t-load-your-messages-refresh-4f9971")); })
+      .catch(() => {
+        if (current) {
+          setMessagesError(true);
+          setFeedback(t("we-couldn-t-load-your-messages-refresh-4f9971"));
+        }
+      })
       .finally(() => { if (current) setMessagesLoading(false); });
     return () => { current = false; };
   }, [isUnlocked, locale, t]);
@@ -167,7 +176,7 @@ export function OwnerDashboard({
           <div>
             <p className="eyebrow">{t("street-owner-access-5164a2")}</p>
             <h1 id="owner-panel-title">{t("street-of-846307")} <bdi dir="auto">{ownerName}</bdi></h1>
-            <p className="owner-rail-copy">{t("your-street-shines-brighter-with-frien-90bf66")}</p>
+            <p className="owner-rail-copy">{t("owner-rail-copy")}</p>
           </div>
           <button type="button" className="secondary-link" disabled={pending} onClick={logout}>{t("sign-out-dc1649")}</button>
         </header>
@@ -202,6 +211,8 @@ export function OwnerDashboard({
           <div className="locked-messages"><span className="locked-illustration" aria-hidden="true">☾</span><strong>{t("kind-words-are-waiting-for-you-028dc9")}</strong><p>{lockCopy}</p><span className="locked-count">{new Intl.NumberFormat(locale).format(decorationCount)} {t("locked-decorations-4e5367")}</span></div>
         ) : messagesLoading ? (
           <div className="empty-messages" role="status">{t("loading-your-friends-messages-e4baa5")}</div>
+        ) : messagesError ? (
+          <div className="empty-messages" role="alert">{t("we-couldn-t-load-your-messages-refresh-4f9971")}</div>
         ) : messages.length === 0 ? (
           <div className="empty-messages"><strong>{t("no-decorations-yet-fb5de1")}</strong><p>{t("when-someone-hangs-a-decoration-you-ll-e576ea")}</p></div>
         ) : (
