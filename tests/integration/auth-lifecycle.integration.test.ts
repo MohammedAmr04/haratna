@@ -22,8 +22,8 @@ test("owner creation, verification, recovery, rotation, replay protection, and l
   assert.equal(created.kind, "created");
   if (created.kind !== "created") return;
   assert.equal(created.ownerName, "أمينة");
-  assert.match(created.publicSlug, /^[A-Za-z0-9_-]{24}$/);
-  assert.notEqual(created.accessCode.length, 0);
+  assert.match(created.publicSlug, /^[A-Za-z0-9_-]{12}$/);
+  assert.match(created.accessCode, /^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/);
 
   const replay = await auth.createStreet(
     { ownerName: "أمينة", email },
@@ -56,9 +56,10 @@ test("owner creation, verification, recovery, rotation, replay protection, and l
 
   const firstSession = await auth.resolveSession(created.sessionToken);
   assert.equal(firstSession?.publicSlug, created.publicSlug);
-  const loggedIn = await auth.authenticateOwner(created.accessCode, context);
+  const loggedIn = await auth.authenticateOwner(created.publicSlug, created.accessCode, context);
   assert.equal(loggedIn?.publicSlug, created.publicSlug);
-  assert.equal(await auth.authenticateOwner("invalid", context), null);
+  assert.equal(await auth.authenticateOwner(created.publicSlug, "invalid", context), null);
+  assert.equal(await auth.authenticateOwner("wrong-slug12", created.accessCode, context), null);
 
   await auth.requestRecovery(email, { ...context, idempotencyKey: `recover-${requestId}` });
   const recoveryMail = mailbox.getMockMailbox().find((item) => item.subject.includes("استعادة"));
@@ -70,8 +71,8 @@ test("owner creation, verification, recovery, rotation, replay protection, and l
   if (rotated.kind !== "recovered") return;
   assert.notEqual(rotated.accessCode, created.accessCode);
   assert.equal((await auth.redeemEmailToken(recoveryToken, "recover")).kind, "invalid");
-  assert.equal(await auth.authenticateOwner(created.accessCode, context), null);
-  assert.equal((await auth.authenticateOwner(rotated.accessCode, context))?.publicSlug, created.publicSlug);
+  assert.equal(await auth.authenticateOwner(created.publicSlug, created.accessCode, context), null);
+  assert.equal((await auth.authenticateOwner(created.publicSlug, rotated.accessCode, context))?.publicSlug, created.publicSlug);
   assert.equal(await auth.resolveSession(created.sessionToken), null);
   await auth.revokeSession(rotated.sessionToken);
   assert.equal(await auth.resolveSession(rotated.sessionToken), null);

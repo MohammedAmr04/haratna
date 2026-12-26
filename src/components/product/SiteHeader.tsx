@@ -5,6 +5,7 @@ import { localePath } from "@/lib/i18n";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
+import { RamadanAudioPlayer } from "./RamadanAudioPlayer";
 
 export function SiteHeader({ onLanguageSwitch }: { onLanguageSwitch?: () => boolean } = {}) {
   const locale = useLocale();
@@ -12,12 +13,15 @@ export function SiteHeader({ onLanguageSwitch }: { onLanguageSwitch?: () => bool
   const pathname = usePathname();
   return (
     <header className="topbar">
-      <Link className="wordmark" href={localePath(locale, "/")} aria-label={t("haratna-home-19de5f")}>
-        <span className="wordmark-mark" aria-hidden="true">ح</span>
-        <span>{t("haratna-4e6388")}</span>
-      </Link>
+      <div className="topbar-start">
+        <Link className="wordmark" href={localePath(locale, "/")} aria-label={t("haratna-home-19de5f")}>
+          <span className="wordmark-mark" aria-hidden="true">ح</span>
+          <span>{t("haratna-4e6388")}</span>
+        </Link>
+        <RamadanAudioPlayer />
+      </div>
       <div className="topbar-end">
-        <span className="topbar-note"><span className="tiny-star" aria-hidden="true">✦</span> {t("ramadan-is-brighter-together-7bac1d")}</span>
+        <span className="topbar-note">{t("ramadan-is-brighter-together-7bac1d")}</span>
         <Link className="language-switch" href={localePath(locale === "en" ? "ar-EG" : "en", pathname)} lang={locale === "en" ? "ar" : "en"} hrefLang={locale === "en" ? "ar-EG" : "en"} onClick={(event) => { if (onLanguageSwitch && !onLanguageSwitch()) event.preventDefault(); }} aria-label={t("switch-to-arabic-c62582")}>{locale === "en" ? "العربية" : "English"}</Link>
       </div>
     </header>

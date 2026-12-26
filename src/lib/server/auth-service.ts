@@ -139,7 +139,7 @@ export async function createStreet(input: { ownerName: string; email?: string },
   throw new Error("Could not create a unique street.");
 }
 
-export async function authenticateOwner(accessCode: string, context: AuthRequestContext): Promise<{
+export async function authenticateOwner(publicSlug: string, accessCode: string, context: AuthRequestContext): Promise<{
   publicSlug: string;
   ownerName: string;
   sessionToken: string;
@@ -152,8 +152,8 @@ export async function authenticateOwner(accessCode: string, context: AuthRequest
   const codeDigest = digestAccessCode(canonical, env.ACCESS_CODE_PEPPER);
   await assertAllowed("auth-access-code", codeDigest, 5, 15 * 60);
 
-  const street = await getPrisma().street.findUnique({
-    where: { accessCodeDigest: codeDigest },
+  const street = await getPrisma().street.findFirst({
+    where: { publicSlug, accessCodeDigest: codeDigest },
     select: { id: true, publicSlug: true, ownerName: true },
   });
   if (!street) return null;

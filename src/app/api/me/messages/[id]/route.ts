@@ -15,7 +15,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (!messageIdSchema.safeParse(id).success) return apiError("NOT_FOUND", "الزينة مش موجودة.", 404);
   try {
     const streetId = await ownerId(request);
-    if (!streetId) return apiError("UNAUTHORIZED", "ادخلي بكود الحارة الأول.", 401);
+    if (!streetId) return apiError("UNAUTHORIZED", "سجّل الدخول بكود الحارة أولًا.", 401);
     const message = await getOwnerMessage(streetId, id);
     return message ? apiResponse(message) : apiError("NOT_FOUND", "الزينة مش موجودة.", 404);
   } catch (error) {
@@ -32,7 +32,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (!input) return apiError("VALIDATION", "الطلب مش صالح.", 400);
   try {
     const streetId = await ownerId(request);
-    if (!streetId) return apiError("UNAUTHORIZED", "ادخلي بكود الحارة الأول.", 401);
+    if (!streetId) return apiError("UNAUTHORIZED", "سجّل الدخول بكود الحارة أولًا.", 401);
     if (!await markOwnerMessageOpened(streetId, id)) return apiError("NOT_FOUND", "الزينة مش موجودة.", 404);
     return apiResponse({ opened: true });
   } catch (error) {
@@ -47,7 +47,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   if (!messageIdSchema.safeParse(id).success) return apiError("NOT_FOUND", "الزينة مش موجودة.", 404);
   try {
     const streetId = await ownerId(request);
-    if (!streetId) return apiError("UNAUTHORIZED", "ادخلي بكود الحارة الأول.", 401);
+    if (!streetId) return apiError("UNAUTHORIZED", "سجّل الدخول بكود الحارة أولًا.", 401);
     if (!await deleteOwnerMessage(streetId, id)) return apiError("NOT_FOUND", "الزينة مش موجودة.", 404);
     return new Response(null, { status: 204, headers: { "Cache-Control": "private, no-store, max-age=0", "Pragma": "no-cache", "Referrer-Policy": "no-referrer" } });
   } catch {

@@ -12,6 +12,7 @@ Egypt-first, Arabic-speaking friends, students, families, Egyptians abroad and s
 - Procedural 3D built with code. No Blender or external 3D assets required for MVP.
 - Shareable public link. Guests choose a decoration, write a message and hang it.
 - Owner gets a private access code and may add an email (including Gmail) for recovery. No password or mandatory Google account.
+- New streets use a 12-character public slug and an eight-character owner code shown as two groups; owners enter both to sign in. Legacy 24-character slugs and 26-character codes remain supported.
 - Private messages are accessible only to the owner; proposed seasonal reveal is the first day of Ramadan, configured by operator.
 - Arabic mobile-first, warm nostalgic Egyptian identity, simple interaction.
 

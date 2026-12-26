@@ -6,7 +6,7 @@ import { localeFromHeader } from "@/lib/i18n";
 export async function POST(request: Request): Promise<Response> {
   if (!sameOriginRequest(request)) return apiError("FORBIDDEN", "الطلب مش مسموح.", 403);
   const input = await readJson(request, streetCreateRequestSchema);
-  if (!input) return apiError("VALIDATION", "راجعي الاسم والإيميل وحاولي تاني.", 400);
+  if (!input) return apiError("VALIDATION", "تحقق من الاسم والبريد الإلكتروني.", 400);
   const idempotencyKey = requestIdempotencyKey(request);
   if (!idempotencyKey) return apiError("IDEMPOTENCY_REQUIRED", "حصلت مشكلة. ابدأي المحاولة من جديد.", 400);
 
@@ -23,7 +23,7 @@ export async function POST(request: Request): Promise<Response> {
     }, 201);
     return withSessionCookie(response, result.sessionToken, result.sessionExpiresAt);
   } catch (error) {
-    if (error instanceof RateLimitExceededError) return apiError("RATE_LIMITED", "محاولات كتير. استني شوية وجربي تاني.", 429, { "Retry-After": String(error.retryAfterSeconds) });
-    return apiError("UNAVAILABLE", "مش قادرين نجهز الحارة دلوقتي. جربي تاني بعد شوية.", 503);
+    if (error instanceof RateLimitExceededError) return apiError("RATE_LIMITED", "محاولات كثيرة. انتظر قليلًا ثم أعد المحاولة.", 429, { "Retry-After": String(error.retryAfterSeconds) });
+    return apiError("UNAVAILABLE", "تعذر تجهيز الحارة الآن. أعد المحاولة بعد قليل.", 503);
   }
 }

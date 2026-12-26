@@ -251,6 +251,17 @@
     "server-home": "Back to home",
     "server-owner-error-title": "We can't open your street dashboard right now.",
     "server-owner-error-body": "Please try again soon.",
-    "server-access": "Back to access"
+    "server-access": "Back to access",
+    "street-link-label": "Street link or ID",
+    "street-link-placeholder": "Paste the street link or enter its ID",
+    "street-link-help": "Use the public link or its 12-character ID.",
+    "owner-access-code-label": "Private access code",
+    "owner-access-code-placeholder": "AB12-CD34",
+    "owner-access-code-help": "Keep this code private.",
+    "access-invalid-details": "Check the street link and access code.",
+    "audio-picker": "Ramadan sounds",
+    "audio-panel": "Ramadan audio player",
+    "audio-choose-track": "Choose a track",
+    "audio-browser-unsupported": "Your browser does not support audio playback."
   }
 }

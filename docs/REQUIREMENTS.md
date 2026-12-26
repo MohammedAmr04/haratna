@@ -10,12 +10,12 @@
 | ID | Requirement | Acceptance criteria |
 |---|---|---|
 | FR-01 | Landing | Hero shows street or fallback; primary “اعمل حارتك” and secondary “ادخل بكودك”; usable before 3D finishes. |
-| FR-02 | Create | Name required (1–40 chars), optional email; server validates and generates opaque slug and private code, creates session, returns code only once; duplicate submission protected. |
+| FR-02 | Create | Name required (1–40 chars), optional email; server validates and generates a 12-character public slug and an eight-character private code, creates session, returns code only once; duplicate submission protected. |
 | FR-03 | Sharing | Show public link and private code in visually distinct sections; native share when supported, copy alternative and clear confirmation; never share code. |
 | FR-04 | Public street | Anyone with slug can view name, decoration count and public ornament geometry; missing slug renders friendly not-found; private message content/identity absent from payload. |
 | FR-05 | Rotation | Mouse/touch drag horizontally, full 360°, smooth damping, reset; no pan or free walk; keyboard/list alternative; mobile page can scroll outside canvas. |
 | FR-06 | Decoration | Choose allowed type and palette color; preview; sender name or anonymous, message (1–500 chars), confirmation; server chooses next slot atomically; update count/scene on success. |
-| FR-07 | Access code | Enter code on /access; normalize and verify on server; generic failure, throttling, secure session cookie. Successful access routes to /my-street. |
+| FR-07 | Access code | Enter the public slug or paste the public street link with the private eight-character code on /access; normalize and verify on server; generic failure, durable throttling, secure session cookie. The public slug is not secret. Successful access routes to /my-street. |
 | FR-08 | Email verification/recovery | Optional email confirmation; verified email can request one-time recovery link; generic responses; confirm before token redemption, then session and new code if rotating. Unverified email cannot recover. |
 | FR-09 | Owner view | Owner can see count, scene, share link and lock/unlock status; no secret code reread; locked state shows countdown or date pending. |
 | FR-10 | Reveal | Server controls UTC unlock. Before unlock, messages and sender names absent; afterward tapping ornament or list entry opens same message, read status persisted. |
