@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { useTranslations } from "next-intl";
 
 const tracks = [
   {
@@ -18,6 +19,7 @@ const tracks = [
 ].map((track) => ({ ...track, src: `/audio/${encodeURIComponent(track.file)}` }));
 
 export function RamadanAudioPlayer() {
+  const t = useTranslations("copy");
   const [isOpen, setIsOpen] = useState(false);
   const [selectedTrack, setSelectedTrack] = useState(tracks[2]);
   const id = useId();
@@ -34,10 +36,10 @@ export function RamadanAudioPlayer() {
         onClick={() => setIsOpen((open) => !open)}
       >
         <span aria-hidden="true">♫</span>
-        <span>أصوات رمضان</span>
+        <span>{t("audio-picker")}</span>
       </button>
-      <section className="ramadan-audio-panel" id={panelId} aria-label="مشغل أصوات رمضان" hidden={!isOpen}>
-          <label htmlFor={selectId}>اختيار الصوت</label>
+      <section className="ramadan-audio-panel" id={panelId} aria-label={t("audio-panel")} hidden={!isOpen}>
+          <label htmlFor={selectId}>{t("audio-choose-track")}</label>
           <select
             id={selectId}
             value={selectedTrack.src}
@@ -51,7 +53,7 @@ export function RamadanAudioPlayer() {
             ))}
           </select>
           <audio key={selectedTrack.src} controls preload="none" src={selectedTrack.src}>
-            المتصفح لا يدعم تشغيل الصوت.
+            {t("audio-browser-unsupported")}
           </audio>
       </section>
     </div>

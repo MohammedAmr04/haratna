@@ -25,7 +25,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
 
 .page-shell { min-height: 100svh; max-width: 1220px; margin: 0 auto; padding: 22px 34px 18px; overflow: hidden; }
 .topbar { height: 43px; display: flex; align-items: center; justify-content: space-between; }
-.topbar-brand { display: flex; align-items: center; gap: 15px; }
+.topbar-start { display: flex; align-items: center; gap: 15px; }
+.topbar-end { display: flex; align-items: center; gap: 14px; }
+.language-switch { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 66px; padding-inline: 10px; border: 1px solid rgba(233,182,91,.35); border-radius: 12px; color: var(--cream); text-decoration: none; font-size: 12px; font-weight: 700; }
+.language-switch:hover, .language-switch:focus-visible { border-color: var(--gold); color: var(--gold); }
 .wordmark { display: inline-flex; align-items: center; gap: 9px; color: var(--cream); text-decoration: none; font-size: 18px; font-weight: 700; letter-spacing: -.04em; }
 .wordmark-mark { display: grid; place-items: center; width: 30px; height: 30px; color: #172035; background: var(--gold); border-radius: 50% 50% 46% 46%; font-size: 20px; }
 .topbar-note { color: #c4b69d; font-size: 12px; letter-spacing: .04em; }
@@ -54,6 +57,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
 .capacity-toggle { min-height: 33px; padding: 0 12px; color: #e9c988; border: 1px solid rgba(233,182,91,.23); border-radius: 20px; background: rgba(233,182,91,.07); cursor: pointer; font-size: 10px; }
 .capacity-toggle:hover, .capacity-toggle[aria-pressed="true"] { color: #172033; border-color: var(--gold); background: var(--gold); }
 .scene-season { direction: rtl; letter-spacing: .08em; }
+html[lang="en"] .scene-season { direction: ltr; }
 .canvas-stage { position: relative; height: min(61vw, 570px); min-height: 340px; background: radial-gradient(ellipse at 50% 55%, #202e45 0%, #111a2c 68%); }
 .scene-canvas-wrap, .scene-canvas-wrap canvas { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; touch-action: pan-y; }
 .scene-canvas-wrap { cursor: grab; }
@@ -144,6 +148,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
 .public-badge, .private-badge { padding: 6px 8px; border-radius: 20px; color: #e5c57f; background: rgba(233,182,91,.09); font-size: 9px; white-space: nowrap; }.private-badge { color: #d6aeb0; background: rgba(190,105,111,.11); }
 .copy-row { margin-top: 13px; display: flex; align-items: stretch; gap: 8px; }.copy-row input { min-width: 0; min-height: 44px; padding: 8px 10px; color: #ced0d3; font-size: 11px; }.copy-button, .share-button { min-height: 44px; padding: 0 14px; border-radius: 10px; font-size: 11px; white-space: nowrap; }
 .copy-action, .share-action { display: flex; align-items: center; gap: 9px; }.copy-feedback { min-height: 16px; color: #a7cda9; font-size: 10px; }.share-action { margin-top: 8px; }.share-button { color: #ead8b5; border: 1px solid rgba(233,182,91,.17); background: rgba(233,182,91,.075); }.share-button:hover { color: #182033; }
+.share-action { flex-wrap: wrap; }.share-fallback-url { flex-basis: 100%; width: 100%; min-width: 0; min-height: 44px; padding: 8px 10px; border: 1px solid rgba(225,211,187,.25); border-radius: 10px; color: var(--cream); background: rgba(9,16,29,.7); font: inherit; font-size: 11px; }
 .private-code-panel { border-color: rgba(204,116,120,.16); background: linear-gradient(145deg, rgba(61,40,48,.22), rgba(15,22,37,.45)); }.private-code-row { margin-top: 13px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }.private-code-row code { color: #f1d18f; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 20px; letter-spacing: .12em; }.private-warning { margin: 12px 0 0; display: flex; align-items: center; gap: 7px; color: #e5aa9f; font-size: 11px; }.private-warning span { width: 17px; height: 17px; display: grid; place-items: center; border: 1px solid rgba(229,170,159,.6); border-radius: 50%; font-size: 10px; }.demo-code-note { display: block; margin: 9px 0 0; color: #9d9291; font-size: 9px; }
 .success-actions { margin-top: 19px; display: flex; flex-direction: column; align-items: center; gap: 7px; }.success-actions .primary-button { width: 100%; }
 .access-heading, .recovery-heading { margin-top: 37px; }.access-emblem { width: 54px; height: 54px; margin: 0 auto 14px; display: grid; place-items: center; border: 1px solid rgba(233,182,91,.22); border-radius: 50%; color: var(--gold); background: rgba(233,182,91,.08); font-size: 26px; }
@@ -173,7 +178,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
 
 @media (max-width: 650px) {
   .page-shell { padding: 13px 12px 13px; }
-  .topbar { height: 39px; padding: 0 4px; }.topbar-brand { gap: 8px; }.wordmark { font-size: 16px; }.wordmark-mark { width: 27px; height: 27px; }.topbar-note { font-size: 10px; }.ramadan-audio-toggle { min-height: 38px; padding-inline: 8px; font-size: 10px; }
+  .topbar { height: 39px; padding: 0 4px; }.topbar-start { gap: 8px; }.wordmark { font-size: 16px; }.wordmark-mark { width: 27px; height: 27px; }.topbar-note { font-size: 10px; }.ramadan-audio-toggle { min-height: 38px; padding-inline: 8px; font-size: 10px; }
+  .topbar-end { gap: 6px; }.topbar-note { display: none; }
   .intro { padding: 20px 4px 18px; }.eyebrow { margin-bottom: 8px; font-size: 10px; }.intro h1 { font-size: clamp(27px, 7.5vw, 37px); }.intro-copy { margin-top: 7px; font-size: 12px; }
   .scene-card { border-radius: 15px; }.scene-topline { height: 43px; padding: 0 12px; }.street-title { gap: 7px; font-size: 11px; }.scene-season { display: none; }.scene-top-actions { gap: 7px; }.capacity-toggle { min-height: 32px; padding-inline: 9px; font-size: 9px; }
   .canvas-stage { height: min(103vw, 490px); min-height: 335px; max-height: 490px; }.drag-hint { bottom: 13px; font-size: 10px; }.scene-controls { inset-inline-start: 7px; bottom: 6px; gap: 5px; }.orbit-controls { gap: 0; padding: 2px; }.orbit-controls button { width: 42px; height: 42px; }.control-copy { display: none; }

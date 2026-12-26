@@ -1,5 +1,7 @@
 "use client";
 
+import { localePath } from "@/lib/i18n";
+
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import SceneExperience from "@/components/scene/SceneExperience";
@@ -7,6 +9,7 @@ import type { OwnerMessage } from "@/lib/demo/public-street";
 import { ResponsiveDialog } from "./ResponsiveDialog";
 import { SharePublicLink } from "./CopyButton";
 import { usePublicUrl } from "./usePublicUrl";
+import { useLocale, useTranslations } from "next-intl";
 
 export function OwnerDashboard({
   ownerName,
@@ -25,28 +28,30 @@ export function OwnerDashboard({
   hasEmail: boolean;
   emailVerified: boolean;
 }) {
+  const locale = useLocale();
+  const t = useTranslations("copy");
   const router = useRouter();
   const [feedback, setFeedback] = useState("");
   const [pending, setPending] = useState(false);
   const [messages, setMessages] = useState<OwnerMessage[]>([]);
   const [messagesLoading, setMessagesLoading] = useState(isUnlocked);
   const [activeMessage, setActiveMessage] = useState<OwnerMessage | null>(null);
-  const publicUrl = usePublicUrl(`/s/${publicSlug}`);
+  const publicUrl = usePublicUrl(localePath(locale, `/s/${publicSlug}`));
 
   useEffect(() => {
     if (!isUnlocked) return;
     let current = true;
     fetch("/api/me/messages", { cache: "no-store" })
       .then(async (response) => {
-        if (!response.ok) throw new Error("مش قادرين نفتح الرسائل دلوقتي.");
+        if (!response.ok) throw new Error("Messages unavailable");
         const payload = await response.json() as { data?: { locked: boolean; messages?: OwnerMessage[] } };
-        if (!payload.data || payload.data.locked) throw new Error("الرسائل لسه مقفولة.");
+        if (!payload.data || payload.data.locked) throw new Error("Messages locked");
         if (current) setMessages(payload.data.messages ?? []);
       })
-      .catch(() => { if (current) setFeedback("تعذر تحميل الرسائل الآن. حدّث الصفحة وأعد المحاولة."); })
+      .catch(() => { if (current) setFeedback(t("we-couldn-t-load-your-messages-refresh-4f9971")); })
       .finally(() => { if (current) setMessagesLoading(false); });
     return () => { current = false; };
-  }, [isUnlocked]);
+  }, [isUnlocked, locale, t]);
 
   const openMessage = async (message: OwnerMessage) => {
     setActiveMessage(message);
@@ -60,22 +65,22 @@ export function OwnerDashboard({
       setMessages((current) => current.map((item) => item.id === message.id ? { ...item, openedAt: new Date(openedAt) } : item));
       setActiveMessage({ ...message, openedAt: new Date(openedAt) });
     } catch {
-      setFeedback("مش قادرين نحدّث حالة الرسالة دلوقتي.");
+      setFeedback(t("we-couldn-t-update-the-message-status-fedfdb"));
     }
   };
 
   const removeMessage = async () => {
-    if (!activeMessage || !window.confirm("هل تريد حذف الزينة والرسالة؟ الحذف نهائي.")) return;
+    if (!activeMessage || !window.confirm(t("delete-this-decoration-and-message-per-1eca34"))) return;
     setPending(true);
     try {
       const response = await fetch(`/api/me/messages/${activeMessage.id}`, { method: "DELETE" });
       if (!response.ok) throw new Error();
       setMessages((current) => current.filter((item) => item.id !== activeMessage.id));
       setActiveMessage(null);
-      setFeedback("الزينة والرسالة اتحذفوا.");
+      setFeedback(t("decoration-and-message-deleted-de0523"));
       router.refresh();
     } catch {
-      setFeedback("تعذر حذف الزينة الآن. أعد المحاولة.");
+      setFeedback(t("we-couldn-t-delete-the-decoration-try--66ea16"));
     } finally {
       setPending(false);
     }
@@ -85,11 +90,11 @@ export function OwnerDashboard({
     setPending(true);
     setFeedback("");
     try {
-      const response = await fetch("/api/auth/email/request", { method: "POST" });
-      if (!response.ok) throw new Error("مش قادرين نبعت رسالة التأكيد دلوقتي.");
-      setFeedback("إذا كان هناك بريد غير مؤكد للحارة، ستصل رسالة تأكيد.");
+      const response = await fetch("/api/auth/email/request", { method: "POST", headers: { "Accept-Language": locale } });
+      if (!response.ok) throw new Error(t("we-couldn-t-send-the-verification-emai-56bfe9"));
+      setFeedback(t("if-your-street-has-an-unverified-email-ec0f60"));
     } catch (error) {
-      setFeedback(error instanceof Error ? error.message : "مش قادرين نبعت رسالة التأكيد دلوقتي.");
+      setFeedback(error instanceof Error ? error.message : t("we-couldn-t-send-the-verification-emai-56bfe9"));
     } finally {
       setPending(false);
     }
@@ -100,14 +105,14 @@ export function OwnerDashboard({
     try {
       await fetch("/api/auth/logout", { method: "POST" });
     } finally {
-      router.replace("/access");
+      router.replace(localePath(locale, "/access"));
       router.refresh();
     }
   };
 
   const lockCopy = unlockAt
-    ? `الرسائل هتتفتح يوم ${new Intl.DateTimeFormat("ar-EG", { dateStyle: "long", timeZone: "Africa/Cairo" }).format(new Date(unlockAt))}.`
-    : "الرسائل هتفضل مخفية لحد ما ميعاد فتح رمضان يتحدد.";
+    ? t("messages-open-on-date", { date: new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "Africa/Cairo" }).format(new Date(unlockAt)) })
+    : t("messages-stay-hidden-until-the-ramadan-95f076");
 
   return (
     <>
@@ -116,37 +121,37 @@ export function OwnerDashboard({
         if (message) void openMessage(message);
       }} />
       <main className="owner-content" aria-labelledby="owner-panel-title">
-        <div className="owner-review-banner"><span aria-hidden="true">✦</span><span><strong>لوحة مالك الحارة</strong><small>الدخول محمي بكود الحارة السري.</small></span><button type="button" className="secondary-link" disabled={pending} onClick={logout}>تسجيل الخروج</button></div>
+        <div className="owner-review-banner"><span aria-hidden="true">✦</span><span><strong>{t("street-owner-access-5164a2")}</strong><small>{t("access-is-protected-by-your-private-st-ee9637")}</small></span><button type="button" className="secondary-link" disabled={pending} onClick={logout}>{t("sign-out-dc1649")}</button></div>
         <section className="owner-status-card">
-          <div className="owner-status-top"><div><p className="eyebrow">حالة الرسائل</p><h2 id="owner-panel-title">{isUnlocked ? "حارتك جاهزة" : "الرسائل مقفولة مؤقتًا"}</h2></div><span className={`status-pill ${isUnlocked ? "is-unlocked" : "is-locked"}`}><span aria-hidden="true">{isUnlocked ? "✦" : "⌑"}</span>{isUnlocked ? "مفتوحة" : "مقفولة"}</span></div>
-          <p className="owner-status-copy">{isUnlocked ? "الرسائل خاصة ولا تظهر للزوار." : lockCopy}</p>
-          <div className="owner-status-bottom"><span>{new Intl.NumberFormat("ar-EG").format(decorationCount)} زينة في حارتك</span></div>
+          <div className="owner-status-top"><div><p className="eyebrow">{t("message-status-756912")}</p><h2 id="owner-panel-title">{isUnlocked ? t("your-street-is-ready-5a0da9") : t("your-messages-are-waiting-93b130")}</h2></div><span className={`status-pill ${isUnlocked ? "is-unlocked" : "is-locked"}`}><span aria-hidden="true">{isUnlocked ? "✦" : "⌑"}</span>{isUnlocked ? t("open-cf9b77") : t("locked-a79888")}</span></div>
+          <p className="owner-status-copy">{isUnlocked ? t("your-friends-private-messages-appear-h-44c813") : lockCopy}</p>
+          <div className="owner-status-bottom"><span>{new Intl.NumberFormat(locale).format(decorationCount)} {t("decorations-in-your-street-340c38")}</span></div>
         </section>
 
-        {hasEmail && !emailVerified && <section className="owner-share-card" aria-label="تأكيد إيميل الاستعادة">
-          <div><strong>تأكيد بريد الاستعادة</strong><small>البريد المؤكد يساعد على استعادة كود الحارة.</small></div>
-          <button type="button" className="secondary-link" disabled={pending} onClick={requestVerification}>{pending ? "جارٍ الإرسال…" : "إرسال رسالة تأكيد"}</button>
+        {hasEmail && !emailVerified && <section className="owner-share-card" aria-label={t("verify-recovery-email-e0b684")}>
+          <div><strong>{t("verify-your-recovery-email-0b3e43")}</strong><small>{t("a-verified-email-helps-you-recover-you-f3a633")}</small></div>
+          <button type="button" className="secondary-link" disabled={pending} onClick={requestVerification}>{pending ? t("sending-cf7655") : t("send-verification-email-d8fa89")}</button>
         </section>}
-        {hasEmail && emailVerified && <p className="owner-feedback" role="status">إيميل الاستعادة مؤكد.</p>}
+        {hasEmail && emailVerified && <p className="owner-feedback" role="status">{t("recovery-email-verified-c3618d")}</p>}
 
-        <section className="owner-share-card" aria-label="مشاركة حارتك">
-          <div><strong>خلّي الأصدقاء ينوّروا الحارة</strong><small>الرابط عام، والرسائل تظل خاصة.</small></div>
+        <section className="owner-share-card" aria-label={t("share-your-street-7c25bf")}>
+          <div><strong>{t("invite-friends-to-brighten-your-street-9987f6")}</strong><small>{t("the-link-is-public-their-messages-stay-b3701e")}</small></div>
           <SharePublicLink url={publicUrl} />
         </section>
 
         <section className="owner-messages-section" aria-labelledby="messages-heading">
-          <div className="section-heading"><div><p className="eyebrow">اللي وصل لحارتك</p><h2 id="messages-heading">زينة حبايبك <span>{new Intl.NumberFormat("ar-EG").format(decorationCount)}</span></h2></div><span className="message-lock-icon" aria-hidden="true">{isUnlocked ? "✦" : "⌑"}</span></div>
+          <div className="section-heading"><div><p className="eyebrow">{t("what-arrived-in-your-street-289d58")}</p><h2 id="messages-heading">{t("friends-decorations-39118a")} <span>{new Intl.NumberFormat(locale).format(decorationCount)}</span></h2></div><span className="message-lock-icon" aria-hidden="true">{isUnlocked ? "✦" : "⌑"}</span></div>
           {!isUnlocked ? (
-            <div className="locked-messages"><span className="locked-illustration" aria-hidden="true">☾</span><strong>الكلام الحلو في انتظارك</strong><p>{lockCopy}</p><span className="locked-count">{new Intl.NumberFormat("ar-EG").format(decorationCount)} زينة مقفولة</span></div>
+            <div className="locked-messages"><span className="locked-illustration" aria-hidden="true">☾</span><strong>{t("kind-words-are-waiting-for-you-028dc9")}</strong><p>{lockCopy}</p><span className="locked-count">{new Intl.NumberFormat(locale).format(decorationCount)} {t("locked-decorations-4e5367")}</span></div>
           ) : messagesLoading ? (
-            <div className="empty-messages" role="status">بنجمع رسائل أصحابك…</div>
+            <div className="empty-messages" role="status">{t("loading-your-friends-messages-e4baa5")}</div>
           ) : messages.length === 0 ? (
-            <div className="empty-messages"><span aria-hidden="true">✧</span><strong>مفيش زينة لسه</strong><p>أول ما حد يعلّق زينة، هتلاقيها هنا.</p></div>
+            <div className="empty-messages"><span aria-hidden="true">✧</span><strong>{t("no-decorations-yet-fb5de1")}</strong><p>{t("when-someone-hangs-a-decoration-you-ll-e576ea")}</p></div>
           ) : (
-            <div className="owner-message-list" aria-label="رسائل الزينة">
+            <div className="owner-message-list" aria-label={t("decoration-messages-6dd359")}>
               {messages.map((message) => <button className={`owner-message-item ${message.openedAt ? "is-opened" : ""}`} type="button" key={message.id} onClick={() => void openMessage(message)}>
                 <span className="owner-message-ornament" aria-hidden="true">{message.type === "lantern" ? "♙" : message.type === "crescent" ? "☾" : message.type === "heart" ? "♥" : message.type === "drum" ? "◉" : message.type === "bunting" ? "⚑" : "✦"}</span>
-                <span><strong>{message.isAnonymous ? "رسالة من غير اسم" : `من ${message.senderName}`}</strong><small>{message.openedAt ? "اتقرت" : "رسالة جديدة · اضغط لفتحها"}</small></span>
+                <span><strong>{message.isAnonymous ? t("anonymous-message-5f3a7d") : <>{t("from-3f6605")} <bdi dir="auto">{message.senderName}</bdi></>}</strong><small>{message.openedAt ? t("read-852b43") : t("new-message-select-to-open-abf90e")}</small></span>
                 <span aria-hidden="true">←</span>
               </button>)}
             </div>
@@ -154,10 +159,10 @@ export function OwnerDashboard({
         </section>
         <p className="owner-feedback" role="status" aria-live="polite">{feedback}</p>
       </main>
-      {activeMessage && <ResponsiveDialog title={activeMessage.isAnonymous ? "رسالة من غير اسم" : `رسالة من ${activeMessage.senderName}`} description="هذه الرسالة خاصة بمالك الحارة." onClose={() => setActiveMessage(null)} className="owner-message-dialog">
+      {activeMessage && <ResponsiveDialog title={activeMessage.isAnonymous ? t("anonymous-message-5f3a7d") : <>{t("message-from-8bfd0d")} <bdi dir="auto">{activeMessage.senderName}</bdi></>} description={t("this-message-is-private-to-the-street--0fa5cf")} onClose={() => setActiveMessage(null)} className="owner-message-dialog">
         <span className="message-lantern" aria-hidden="true">✦</span>
-        <p className="owner-private-message">{activeMessage.message}</p>
-        <button type="button" className="danger-link" onClick={() => void removeMessage()} disabled={pending}>حذف الزينة والرسالة</button>
+        <p className="owner-private-message" dir="auto">{activeMessage.message}</p>
+        <button type="button" className="danger-link" onClick={() => void removeMessage()} disabled={pending}>{t("delete-decoration-and-message-cd95ec")}</button>
       </ResponsiveDialog>}
     </>
   );

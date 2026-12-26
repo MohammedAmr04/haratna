@@ -22,6 +22,7 @@
 | FR-11 | Remove/report | Owner can remove an ornament/message after confirming; deletion authorized and frees its slot; report contact/flow available; messages never publicly displayed. |
 | FR-12 | Fallback | If WebGL unavailable, scene fails or device has reduced motion, provide pleasant static/free-motion alternative with decoration list and same actionable flows. |
 | FR-13 | Privacy & exit | Privacy info, clear recovery limitations and sign out; no secret values in share, URLs, logs or analytics. |
+| FR-14 | Bilingual experience | Every page and state is available in Egyptian Arabic at existing URLs and English under `/en`; correct `lang`, RTL/LTR, locale-aware links, sharing, validation and recovery email; user text is preserved with automatic direction. |
 
 ## Flows
 Owner create: landing → short form → success (copy link, save code, optional email verification) → dashboard → invite friends.
@@ -39,3 +40,6 @@ Recovery: request email → generic confirmation → follow one-time link → co
 
 ## Proposed limits
 Name 40 chars, message 500 chars; trim whitespace, permit Unicode/Arabic, reject empty messages, control chars and invalid types. Treat text as plain text. Anonymous sender stored as null. Only predefined colors/types. Enforce server limits; client mirrors validation. No edit or attachments. See API.md and SECURITY.md for authoritative contracts.
+
+## Search and sharing
+The homepage is indexable in both languages with language-specific canonical and reciprocal alternates. Creation, access, recovery, owner and public street pages are `noindex` for launch; public street links remain shareable with generic localized previews. Do not include messages, sender names, credentials, tokens, or email in preview metadata or images. Revisit public-street indexing only after an explicit privacy decision.

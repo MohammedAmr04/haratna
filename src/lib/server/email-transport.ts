@@ -1,5 +1,7 @@
 import "server-only";
 import { getApplicationOrigin, getServerEnv } from "./env";
+import type { Locale } from "../i18n";
+import { oneTimeEmailContent } from "./email-content";
 
 export type MockEmail = { to: string; subject: string; url: string };
 
@@ -18,18 +20,13 @@ export async function sendOneTimeLinkEmail(input: {
   purpose: "verify" | "recover";
   token: string;
   requestOrigin: string;
+  locale?: Locale;
 }): Promise<void> {
   const env = getServerEnv();
-  const link = new URL("/recover/verify", getApplicationOrigin(input.requestOrigin));
-  link.searchParams.set("token", input.token);
-  link.searchParams.set("purpose", input.purpose);
-  const subject = input.purpose === "verify" ? "تأكيد إيميل حارتك" : "استعادة كود حارتك";
-  const body = input.purpose === "verify"
-    ? `افتح الرابط لتأكيد البريد المرتبط بالحارة:\n${link.toString()}\n\nالرابط صالح لمدة 24 ساعة ويُستخدم مرة واحدة.`
-    : `افتح الرابط لتأكيد استعادة كود الحارة:\n${link.toString()}\n\nالرابط صالح لمدة 15 دقيقة ويُستخدم مرة واحدة.`;
+  const { url, subject, body } = oneTimeEmailContent({ ...input, locale: input.locale ?? "ar-EG", origin: getApplicationOrigin(input.requestOrigin) });
 
   if (process.env.NODE_ENV !== "production" && (env.EMAIL_TRANSPORT === "mock" || !env.RESEND_API_KEY)) {
-    mockMailbox.push({ to: input.to, subject, url: link.toString() });
+    mockMailbox.push({ to: input.to, subject, url });
     return;
   }
 

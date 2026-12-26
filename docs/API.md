@@ -5,6 +5,8 @@ JSON over same-origin HTTPS. App Router route handlers, Zod at boundary, server-
 ## Pages
 / landing; /create create; /access code access; /s/[slug] public street; /my-street private view; /my-street/messages list; /recover request; /recover/verify confirmation; /privacy; /terms. Owner pages enforce session; invalid sessions redirect to /access.
 
+English page equivalents use `/en` before the path (`/en`, `/en/create`, `/en/s/[slug]`, and so on). Existing Arabic links remain valid. `/api/*` paths are never language-prefixed. Safe API error codes are localized by the UI; `Accept-Language` is allowlisted to Arabic or English for verification/recovery email copy and direct locale-specific confirmation links.
+
 ## Shared conventions
 Success: { data: ... }. Error: { error: { code, message, fieldErrors? }, requestId? }. Localize safe errors on client; do not leak exception messages. Status 400 validation, 401 missing/invalid session, 403 unauthorized or CSRF, 404 not found, 409 capacity/conflict, 429 throttled + Retry-After, 500 generic.
 Mutations accept JSON, enforce origin/CSRF where applicable. Use Idempotency-Key for creation/submission. Private/auth responses Cache-Control: no-store. Public projections explicit allowlist.
@@ -45,4 +47,4 @@ No message, senderName, email, accessCode, internal owner ID or openedAt in publ
 For tapping ornaments, owner list or an owner-only message detail endpoint may lazily fetch a single message; apply identical authorization/unlock policy. Cross-street IDs return not-found; client-supplied street ownership ignored. Missing users, validation and auth failure tested. Before unlock, no private body or sender in network response, SSR markup, RSC payload or prefetched data.
 
 ## Time and sharing
-Use ISO UTC timestamps, serverNow to display countdown; client clock never unlocks server. Share canonical public URL only, no recovery or access credentials. Recovery link landing may contain opaque token, must remove from browser address after redemption and suppress referrer/logging; GET does not redeem.
+Use ISO UTC timestamps, serverNow to display countdown; client clock never unlocks server. Share canonical public URL only, no recovery or access credentials. New recovery links carry the opaque token in a URL fragment (not sent to the server); the client removes it from browser history before confirmation. Legacy query-token links are accepted for compatibility. Suppress referrer/logging; GET does not redeem.

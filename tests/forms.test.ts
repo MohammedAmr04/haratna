@@ -48,6 +48,18 @@ test("recovery requires a valid email and trims surrounding whitespace", () => {
   assert.deepEqual(validateRecoveryEmail("not-an-email"), { valid: false, error: "اكتب بريدًا إلكترونيًا صحيحًا." });
 });
 
+test("English forms return English errors without changing validated values", () => {
+  assert.deepEqual(validateStreetCreation({ ownerName: " ", email: "bad" }, "en"), {
+    valid: false,
+    errors: { ownerName: "Enter your name first.", email: "Enter a valid email address or leave it blank." },
+  });
+  assert.deepEqual(validateGuestDecoration({ message: " ", senderName: "", isAnonymous: false }, "en"), {
+    valid: false,
+    errors: { message: "Write your message first.", senderName: "Enter your name or send anonymously." },
+  });
+  assert.deepEqual(validateRecoveryEmail("bad", "en"), { valid: false, error: "Enter a valid email address." });
+});
+
 test("public projection excludes every private message field", () => {
   const street = toPublicStreet({
     publicSlug: "hara-amina",

@@ -5,13 +5,14 @@ import { consumeRateLimit } from "./rate-limit";
 import { getPrisma } from "./db";
 import { getServerEnv } from "./env";
 import { sendOneTimeLinkEmail } from "./email-transport";
+import type { Locale } from "../i18n";
 
 const SESSION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
 const VERIFY_LIFETIME_MS = 24 * 60 * 60 * 1000;
 const RECOVERY_LIFETIME_MS = 15 * 60 * 1000;
 const IDEMPOTENCY_LIFETIME_MS = 24 * 60 * 60 * 1000;
 
-export type AuthRequestContext = { clientIp: string; origin: string };
+export type AuthRequestContext = { clientIp: string; origin: string; locale?: Locale };
 export type CreateRequestContext = AuthRequestContext & { idempotencyKey: string };
 export type CreateStreetResult =
   | { kind: "created"; publicSlug: string; ownerName: string; accessCode: string; sessionToken: string; sessionExpiresAt: Date; emailVerificationPending: boolean; emailDeliveryFailed: boolean }
@@ -112,7 +113,7 @@ export async function createStreet(input: { ownerName: string; email?: string },
       let emailDeliveryFailed = false;
       if (email && verificationToken) {
         try {
-          await sendOneTimeLinkEmail({ to: email, purpose: "verify", token: verificationToken, requestOrigin: context.origin });
+          await sendOneTimeLinkEmail({ to: email, purpose: "verify", token: verificationToken, requestOrigin: context.origin, locale: context.locale });
         } catch {
           emailDeliveryFailed = true;
         }
@@ -242,7 +243,7 @@ export async function requestRecovery(emailInput: string, context: CreateRequest
 
   for (const item of tokenRows) {
     try {
-      await sendOneTimeLinkEmail({ to: email, purpose: "recover", token: item.token, requestOrigin: context.origin });
+      await sendOneTimeLinkEmail({ to: email, purpose: "recover", token: item.token, requestOrigin: context.origin, locale: context.locale });
     } catch {
       // The HTTP response stays neutral whether the address matches or delivery fails.
     }
@@ -271,7 +272,7 @@ export async function requestEmailVerification(sessionToken: string, context: Au
     },
   });
   try {
-    await sendOneTimeLinkEmail({ to: street.email, purpose: "verify", token, requestOrigin: context.origin });
+    await sendOneTimeLinkEmail({ to: street.email, purpose: "verify", token, requestOrigin: context.origin, locale: context.locale });
   } catch {
     return false;
   }

@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { analyticsConsentStorageKey, setAnalyticsConsent, track } from "@/lib/analytics";
+import { useLocale, useTranslations } from "next-intl";
+import { analyticsConsentStorageKey, isSensitiveAnalyticsRoute, setAnalyticsConsent, track } from "@/lib/analytics";
 import { setClarityConsent } from "@/lib/clarity";
 
 const enabled = Boolean(
@@ -11,24 +12,26 @@ const enabled = Boolean(
 );
 const hasPostHog = Boolean(process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN && process.env.NEXT_PUBLIC_POSTHOG_HOST);
 const hasClarity = Boolean(process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID);
-const isSensitiveRoute = (pathname: string) => ["/access", "/recover", "/recover/verify", "/my-street"].some((route) => pathname === route || pathname.startsWith(`${route}/`));
-const canRecordWithClarity = (pathname: string) => pathname === "/" || pathname === "/create";
+const canRecordWithClarity = (pathname: string) => ["/", "/create", "/en", "/en/create"].includes(pathname);
 const trackCurrentPage = (pathname: string) => {
-  if (pathname === "/") track({ name: "landing_viewed", properties: {} });
-  else if (pathname === "/create") track({ name: "create_street_started", properties: { entry_source: "landing" } });
-  else if (pathname.startsWith("/s/")) track({ name: "street_visited", properties: {} });
+  const route = pathname === "/en" ? "/" : pathname.startsWith("/en/") ? pathname.slice(3) : pathname;
+  if (route === "/") track({ name: "landing_viewed", properties: {} });
+  else if (route === "/create") track({ name: "create_street_started", properties: { entry_source: "landing" } });
+  else if (route.startsWith("/s/")) track({ name: "street_visited", properties: {} });
 };
-const notice = [
-  hasPostHog ? "بنبعت أحداث استخدام عامة لـ PostHog بمعرّف عشوائي مؤقت للجلسة." : "",
-  hasClarity ? "Clarity بيسجل التصفح في الرئيسية وإنشاء الحارة عشان نفهم تجربة الاستخدام؛ الحقول وكود الدخول مخفيين." : "",
-  hasClarity ? "التسجيل مش شغال في الحارات العامة أو صفحات الدخول والاسترجاع ولوحة الرسائل." : "",
-].filter(Boolean).join(" ");
 
 export function AnalyticsConsent() {
   const pathname = usePathname();
+  const locale = useLocale();
+  const t = useTranslations("copy");
+  const notice = [
+    hasPostHog ? t("we-send-general-usage-events-to-postho-2dc135") : "",
+    hasClarity ? t("clarity-records-browsing-on-home-and-c-022d61") : "",
+    hasClarity ? t("recording-is-off-on-public-streets-acc-bca6fa") : "",
+  ].filter(Boolean).join(" ");
   const [choice, setChoice] = useState<"unknown" | "granted" | "denied">("unknown");
   const [open, setOpen] = useState(false);
-  const sensitive = isSensitiveRoute(pathname);
+  const sensitive = isSensitiveAnalyticsRoute(pathname);
 
   useEffect(() => {
     if (!enabled) return;
@@ -62,19 +65,19 @@ export function AnalyticsConsent() {
   return (
     <>
       {choice !== "unknown" && !open && (
-        <button className="analytics-settings" type="button" onClick={() => setOpen(true)} aria-label="إعدادات التحليلات والخصوصية">
-          الخصوصية
+        <button className="analytics-settings" type="button" onClick={() => setOpen(true)} aria-label={t("analytics-and-privacy-settings-2c6c45")}>
+          {t("privacy-cf0148")}
         </button>
       )}
       {open && (
-        <aside className="analytics-consent" dir="rtl" aria-label="اختيار التحليلات" aria-live="polite">
+        <aside className="analytics-consent" dir={locale === "en" ? "ltr" : "rtl"} aria-label={t("analytics-choice-38adb7")} aria-live="polite">
           <div>
-            <strong>تحسين تجربة حارتنا</strong>
-            <p>{notice} يمكن تغيير الاختيار من زر الخصوصية.</p>
+            <strong>{t("help-improve-haratna-78fde5")}</strong>
+            <p>{notice} {t("you-can-change-your-choice-using-the-p-cfbfbc")}</p>
           </div>
           <div className="analytics-consent-actions">
-            <button type="button" onClick={() => choose(true)}>{hasClarity ? "موافقة على التحليلات وتسجيل التصفح" : "موافقة على التحليلات"}</button>
-            <button type="button" onClick={() => choose(false)}>مش دلوقتي</button>
+            <button type="button" onClick={() => choose(true)}>{hasClarity ? t("allow-analytics-and-browsing-recording-61c6f3") : t("allow-analytics-85a4b3")}</button>
+            <button type="button" onClick={() => choose(false)}>{t("not-now-e45714")}</button>
           </div>
         </aside>
       )}
