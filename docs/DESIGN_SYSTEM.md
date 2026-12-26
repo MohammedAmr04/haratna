@@ -26,6 +26,9 @@ Gold CTA on navy; navy text on gold. Verify actual contrast for every state; do 
 Typography: Aref Ruqaa for occasional Arabic headings; Alexandria for Arabic UI; Inter for Latin; load optimized fonts with fallback. Provisional fonts, verify licenses and rendering.
 Spacing: 4, 8, 16, 24, 32, 48px. Radius: 8, 16, 24px/full. Motion: 150ms fast, 300ms normal, 600ms reveal. Touch targets ≥44px. Use CSS logical properties for RTL. No unnecessary decorative badges or copy.
 
+### Haratna mark
+Use a compact original SVG: a simple arched street doorway with a small lantern detail inside a warm gold circle. Keep “حارتنا” as readable text beside it. Reuse the same mark in the site header and favicon; hide decorative SVG shapes from screen readers.
+
 ## Screens
 ### Landing
 Simple wordmark, headline “رمضان بيحلى بناسه”, 1-sentence explanation, hero diorama, CTA “اعمل حارتك”, secondary “عندك حارة؟ ادخل بكودك”. No long marketing funnel.
@@ -42,6 +45,9 @@ Keep one full-height immersive hero. On desktop, the street scene takes about tw
 
 ### Access & recovery
 Accept the public slug (or a pasted street link) and private access code. Keep the two fields compact, support paste, explain that the code is private, and offer email recovery. Neutral recovery confirmation; no email enumeration.
+
+### Admin analytics
+Private, read-only dashboard with four summary cards and two daily activity charts. It shows total streets, total decorations, recovery-email verification as aggregate counts/rate, and the message unlock status/date. Provide 7-, 30- and 90-day filters. Never show messages or individual user data. Use the same Arabic-first layout and provide English parity.
 
 ## Behavior & accessibility
 - Arabic uses `ar-EG` and RTL; English uses `en` and LTR. Translate every visible state and accessible label. Preserve entered names/messages with automatic text direction. The header language switch keeps the current page and public street; warn before discarding an unsent draft or one-time code.

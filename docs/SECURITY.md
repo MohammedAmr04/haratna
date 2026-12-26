@@ -13,6 +13,8 @@ Protect private messages, owner identities/emails and access credentials. Public
 ## Authorization and reveal
 Each owner endpoint derives streetId from valid server-side session, never request body. Query owned rows only. Before confirmed server UTC unlock, return locked status/count only. No messages in public DTO, SSR data, client cache, error output, logs, shared CDN cache or social image metadata. Use explicit projections and tests. Operator unlock control restricted, audited, validated; never rely on browser time.
 
+The read-only admin analytics dashboard uses a separate `ADMIN_DASHBOARD_SECRET` of 32–256 characters; owner sessions never authorize admin requests. Compare credentials in constant time, rate-limit login attempts with the durable limiter, and set only a short-lived `HttpOnly`, `SameSite=Strict`, `Secure` production cookie. Admin APIs return aggregate counts, rates, dates and daily totals only. Never expose messages, names, emails, slugs, row IDs, codes/digests, sessions, email tokens, rate-limit identifiers, or idempotency keys. Keep responses `no-store`; admin pages are `noindex`. If the secret is missing, admin access fails closed.
+
 Both language variants of access, owner, and recovery pages must be `noindex`. Public street pages are also `noindex` for launch while still supporting social previews. New recovery links place tokens in URL fragments, which browsers do not send in HTTP requests; the client reads and removes the fragment before confirmation. Legacy query links remain accepted. Tokens must not appear in server-rendered metadata, analytics, social images, or locale-switch URLs. The language switch must not silently discard a one-time code or an unsent message.
 
 ## Abuse controls

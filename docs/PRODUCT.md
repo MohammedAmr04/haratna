@@ -23,7 +23,7 @@ Create street → copy/share public link → friend opens it → chooses ornamen
 | Priority | Features |
 |---|---|
 | P0 | Create/share street, code access, optional verified email recovery, public scene, drag orbit, decoration picker, guest message submission, private reveal/list, delete/report abusive messages, accessible mobile fallback |
-| P1 | Countdown, privacy-conscious analytics, improved sharing preview, quality improvements |
+| P1 | Countdown, privacy-conscious analytics, improved sharing preview, quality improvements, private read-only admin growth dashboard using aggregate database counts only |
 | P2 | Themes, color customization, optional original/licensed ambience, shareable image |
 | P3 | Voice messages, avatars, family streets, annual archives |
 

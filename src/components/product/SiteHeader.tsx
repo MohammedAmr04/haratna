@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { RamadanAudioPlayer } from "./RamadanAudioPlayer";
+import { HaratnaMark } from "./HaratnaMark";
 
 export function SiteHeader({ onLanguageSwitch }: { onLanguageSwitch?: () => boolean } = {}) {
   const locale = useLocale();
@@ -15,7 +16,7 @@ export function SiteHeader({ onLanguageSwitch }: { onLanguageSwitch?: () => bool
     <header className="topbar">
       <div className="topbar-start">
         <Link className="wordmark" href={localePath(locale, "/")} aria-label={t("haratna-home-19de5f")}>
-          <span className="wordmark-mark" aria-hidden="true">ح</span>
+          <HaratnaMark />
           <span>{t("haratna-4e6388")}</span>
         </Link>
         <RamadanAudioPlayer />
