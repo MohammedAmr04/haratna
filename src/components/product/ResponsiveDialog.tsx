@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 
 export function ResponsiveDialog({
   title,
@@ -9,12 +10,13 @@ export function ResponsiveDialog({
   children,
   className = "",
 }: {
-  title: string;
+  title: ReactNode;
   description?: string;
   onClose: () => void;
   children: ReactNode;
   className?: string;
 }) {
+  const t = useTranslations("copy");
   const dialogRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -46,8 +48,8 @@ export function ResponsiveDialog({
   return (
     <div className="dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section className={`message-dialog responsive-dialog ${className}`} ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="responsive-dialog-title" aria-describedby={description ? "responsive-dialog-description" : undefined}>
-        <button className="dialog-close" type="button" ref={closeRef} onClick={onClose} aria-label="إغلاق النافذة">×</button>
-        <p className="dialog-kicker">حارتنا</p>
+        <button className="dialog-close" type="button" ref={closeRef} onClick={onClose} aria-label={t("close-dialog-7b2902")}>×</button>
+        <p className="dialog-kicker">{t("haratna-4e6388")}</p>
         <h2 id="responsive-dialog-title">{title}</h2>
         {description && <p id="responsive-dialog-description" className="dialog-description">{description}</p>}
         <div className="dialog-content">{children}</div>

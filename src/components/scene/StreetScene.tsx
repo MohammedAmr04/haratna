@@ -9,8 +9,10 @@ import * as THREE from "three";
 import type { OrnamentType } from "@/lib/scene/slots";
 import { fullCapacityOrnaments, sampleOrnaments, sceneSlots } from "@/lib/scene/slots";
 import type { PublicDecoration } from "@/lib/demo/public-street";
+import type { Locale } from "@/lib/i18n";
+import { messageFor } from "@/lib/i18n/messages";
 
-type Props = { onOrnamentClick: (slotId: string) => void; onFallback: () => void; fullCapacity: boolean; ornaments?: PublicDecoration[] };
+type Props = { onOrnamentClick: (slotId: string) => void; onFallback: () => void; fullCapacity: boolean; ornaments?: PublicDecoration[]; locale: Locale };
 
 class SceneErrorBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -28,8 +30,8 @@ class SceneErrorBoundary extends Component<{ onError: () => void; children: Reac
   }
 }
 
-function LoadingPoster() {
-  return <Html center><span className="canvas-loading">بنوّر الحارة…</span></Html>;
+function LoadingPoster({ locale }: { locale: Locale }) {
+  return <Html center><span className="canvas-loading">{messageFor(locale, "lighting-up-the-street-39d25c")}</span></Html>;
 }
 
 function ContextLossHandler({ onFallback }: { onFallback: () => void }) {
@@ -254,7 +256,7 @@ function SceneContents({ onSelect, onPointer, fullCapacity, controls, ornaments 
   </>;
 }
 
-export function StreetScene({ onOrnamentClick, onFallback, fullCapacity, ornaments }: Props) {
+export function StreetScene({ onOrnamentClick, onFallback, fullCapacity, ornaments, locale }: Props) {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const dragged = useRef(false);
@@ -308,7 +310,7 @@ export function StreetScene({ onOrnamentClick, onFallback, fullCapacity, ornamen
       <color attach="background" args={["#10182b"]} />
       <fog attach="fog" args={["#10182b", 11, 22]} />
       <ContextLossHandler onFallback={onFallback} />
-      <Suspense fallback={<LoadingPoster />}>
+      <Suspense fallback={<LoadingPoster locale={locale} />}>
         <SceneContents onSelect={(slotId) => { if (!dragged.current) onOrnamentClick(slotId); }} onPointer={handlePointer} fullCapacity={fullCapacity} controls={controls} ornaments={ornaments} />
       </Suspense>
     </Canvas>

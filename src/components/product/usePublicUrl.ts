@@ -1,14 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { usePublicOrigin } from "./PublicOriginProvider";
+import { publicUrl } from "@/lib/i18n";
 
 export function usePublicUrl(path: string): string {
-  const [url, setUrl] = useState(path);
-
-  useEffect(() => {
-    const frame = window.requestAnimationFrame(() => setUrl(`${window.location.origin}${path}`));
-    return () => window.cancelAnimationFrame(frame);
-  }, [path]);
-
-  return url;
+  return publicUrl(usePublicOrigin(), path);
 }

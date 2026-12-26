@@ -9,6 +9,7 @@ Proposed 3 weeks for one developer assisted by Codex; estimate only, scene polis
 | 03 Persistence & access | 10–13 | Prisma schema/migrations, street creation, cookie sessions, code access and verified email recovery, auth integration tests |
 | 04 Decorations & integration | 14–16 | Public DTO, transactional slot allocation, owner unlock/read/delete, end-to-end create/share/send/access; no private leak |
 | 05 Quality & analytics | 17–19 | Security review, browser and device tests, performance profiling and fallback, approved event instrumentation, regression fixes |
+| 05a Bilingual SEO & sharing | After phase 05 review | Arabic/English route and flow parity, safe localized metadata, original social images, search exclusions, and responsive preview checks; review before release readiness |
 | 06 Release readiness | 20–21 | Staging smoke, backup/restore + migration plan, Ramadan unlock configuration, privacy/terms, monitoring and rollback; release only with approval |
 
 ## Test matrix

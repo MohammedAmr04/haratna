@@ -31,7 +31,13 @@ After the owner confirms the exact UTC instant, set both `RAMADAN_UNLOCK_AT` and
 ## Email and public sharing
 
 - Email recovery is optional. Before production, verify the sender domain with the selected provider, set the exact `EMAIL_FROM` address and provider key in the production secret manager, and confirm `APP_ORIGIN` is the canonical HTTPS origin. Send only staging test messages during rehearsal.
-- Public sharing uses the canonical `/s/{opaqueSlug}` link. The current root metadata is generic Arabic title/description; it has no per-street Open Graph image or message content. Keep codes, tokens, messages, sender identities, and emails out of share URLs and previews.
+- Public sharing uses `/s/{opaqueSlug}` in Arabic and `/en/s/{opaqueSlug}` in English. Localized generic Open Graph images and titles contain no message content or sender identity. Keep codes, tokens, messages, sender identities, and emails out of share URLs and previews. Public streets are `noindex` until an explicit owner privacy decision changes that policy.
+
+### Bilingual SEO review gate (2026-12-26)
+
+The local build passed lint, typecheck, 33 unit tests, and the production build using a placeholder HTTPS `APP_ORIGIN`. Preview builds use the generated `VERCEL_URL` when `APP_ORIGIN` is absent; production still requires its configured HTTPS `APP_ORIGIN`. HTTP inspection confirmed the two landing languages, self-canonical URLs, reciprocal alternates, localized Open Graph/Twitter images, `noindex` on utility pages, `no-store` and `no-referrer` on recovery confirmation, sitemap/robots responses, and real 404 status for invalid street slugs. No production or staging deployment was performed.
+
+Before release, review mobile and desktop layouts and keyboard flows in a working browser, verify real email delivery and one-use recovery against a disposable staging database, and inspect WhatsApp/social previews on a reachable staging host. Next.js 16.5.3 currently emits an error-shell HTML document for a server-thrown dynamic-street 404; it has the correct status and `noindex`, but the root `<html>` lacks locale `lang`/`dir` until client rendering. Resolve or accept this limitation at the quality gate. Decide explicitly whether public streets may ever be indexed.
 
 ## Monitoring and abuse support
 

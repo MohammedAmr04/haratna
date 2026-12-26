@@ -1,6 +1,7 @@
 import { streetCreateRequestSchema } from "@/lib/validation/auth";
 import { createStreet, RateLimitExceededError } from "@/lib/server/auth-service";
 import { apiError, apiResponse, clientIpKey, readJson, requestIdempotencyKey, requestOrigin, sameOriginRequest, withSessionCookie } from "@/lib/server/http";
+import { localeFromHeader } from "@/lib/i18n";
 
 export async function POST(request: Request): Promise<Response> {
   if (!sameOriginRequest(request)) return apiError("FORBIDDEN", "الطلب مش مسموح.", 403);
@@ -10,7 +11,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!idempotencyKey) return apiError("IDEMPOTENCY_REQUIRED", "حصلت مشكلة. ابدأي المحاولة من جديد.", 400);
 
   try {
-    const result = await createStreet(input, { clientIp: clientIpKey(request), origin: requestOrigin(request), idempotencyKey });
+    const result = await createStreet(input, { clientIp: clientIpKey(request), origin: requestOrigin(request), idempotencyKey, locale: localeFromHeader(request.headers.get("accept-language")) });
     if (result.kind === "replayed") return apiError("CREATE_REPLAYED", "النتيجة الأولى مش متاحة للعرض تاني. لو أضفتي إيميل، اطلبي استعادة الكود.", 409);
     if (result.kind === "conflict") return apiError("IDEMPOTENCY_CONFLICT", "المحاولة دي اتسجلت قبل كده. ابدأي طلبًا جديدًا.", 409);
     const response = apiResponse({
