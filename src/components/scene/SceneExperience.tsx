@@ -101,6 +101,7 @@ export default function SceneExperience({
             <Link className="secondary-link" href={localePath(locale, "/access")}>{t("have-a-street-enter-your-code-40d478")}</Link>
           </div>
         )}
+        {mode === "showcase" && <div className="landing-quiet-links"><Link href={localePath(locale, "/recover")}>{t("forgot-your-code-recover-it-by-email-07d609")}</Link></div>}
       </section>
 
       <section className="scene-card" aria-label={en ? `Interactive street of ${ownerName}` : `حارة ${ownerName} التفاعلية`}>
@@ -148,10 +149,6 @@ export default function SceneExperience({
           </button>)}
         </div>
       </section>
-
-      {mode === "showcase" && (
-        <div className="landing-quiet-links"><Link href={localePath(locale, "/recover")}>{t("forgot-your-code-recover-it-by-email-07d609")}</Link></div>
-      )}
 
       {mode === "guest" && (
         <div className="street-actions">
