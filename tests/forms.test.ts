@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { normalizeAccessCode, validateGuestDecoration, validateRecoveryEmail, validateStreetCreation } from "../src/lib/forms";
+import { normalizeAccessCode, normalizePublicSlug, validateGuestDecoration, validateRecoveryEmail, validateStreetCreation } from "../src/lib/forms";
 import { addPublicDecoration, toPublicStreet } from "../src/lib/demo/public-street";
 import type { OrnamentType } from "../src/lib/scene/slots";
 
@@ -33,6 +33,13 @@ test("guest decoration requires a trimmed message and a name unless anonymous", 
 test("access codes compare consistently across spaces and Arabic keyboards", () => {
   assert.equal(normalizeAccessCode(" hara - 2027 "), "HARA-2027");
   assert.equal(normalizeAccessCode("  " ).length, 0);
+});
+
+test("owner sign-in accepts a slug or a shared street URL", () => {
+  assert.equal(normalizePublicSlug("aB3dE5fG7hJ9"), "aB3dE5fG7hJ9");
+  assert.equal(normalizePublicSlug("https://haratna.vercel.app/s/aB3dE5fG7hJ9"), "aB3dE5fG7hJ9");
+  assert.equal(normalizePublicSlug("https://haratna.vercel.app/s/aB3dE5fG7hJ9?utm_source=copy"), "aB3dE5fG7hJ9");
+  assert.equal(normalizePublicSlug("short"), null);
 });
 
 test("recovery requires a valid email and trims surrounding whitespace", () => {

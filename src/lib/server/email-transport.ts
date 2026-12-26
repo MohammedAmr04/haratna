@@ -25,8 +25,8 @@ export async function sendOneTimeLinkEmail(input: {
   link.searchParams.set("purpose", input.purpose);
   const subject = input.purpose === "verify" ? "تأكيد إيميل حارتك" : "استعادة كود حارتك";
   const body = input.purpose === "verify"
-    ? `افتحي الرابط لتأكيد الإيميل المرتبط بحارتك:\n${link.toString()}\n\nالرابط صالح لمدة 24 ساعة ويُستخدم مرة واحدة.`
-    : `افتحي الرابط لتأكيد استعادة كود الحارة:\n${link.toString()}\n\nالرابط صالح لمدة 15 دقيقة ويُستخدم مرة واحدة.`;
+    ? `افتح الرابط لتأكيد البريد المرتبط بالحارة:\n${link.toString()}\n\nالرابط صالح لمدة 24 ساعة ويُستخدم مرة واحدة.`
+    : `افتح الرابط لتأكيد استعادة كود الحارة:\n${link.toString()}\n\nالرابط صالح لمدة 15 دقيقة ويُستخدم مرة واحدة.`;
 
   if (process.env.NODE_ENV !== "production" && (env.EMAIL_TRANSPORT === "mock" || !env.RESEND_API_KEY)) {
     mockMailbox.push({ to: input.to, subject, url: link.toString() });

@@ -1,13 +1,17 @@
 import Link from "next/link";
+import { RamadanAudioPlayer } from "./RamadanAudioPlayer";
 
 export function SiteHeader() {
   return (
     <header className="topbar">
-      <Link className="wordmark" href="/" aria-label="حارتنا، الرئيسية">
-        <span className="wordmark-mark" aria-hidden="true">ح</span>
-        <span>حارتنا</span>
-      </Link>
-      <span className="topbar-note"><span className="tiny-star" aria-hidden="true">✦</span> رمضان بيحلى بناسه</span>
+      <div className="topbar-brand">
+        <Link className="wordmark" href="/" aria-label="حارتنا، الرئيسية">
+          <span className="wordmark-mark" aria-hidden="true">ح</span>
+          <span>حارتنا</span>
+        </Link>
+        <RamadanAudioPlayer />
+      </div>
+      <span className="topbar-note">رمضان بيحلى بناسه</span>
     </header>
   );
 }

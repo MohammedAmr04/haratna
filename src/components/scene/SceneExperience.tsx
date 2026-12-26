@@ -79,7 +79,7 @@ export default function SceneExperience({
       ? `حارتك بتكبر بمحبتهم يا ${ownerName}`
       : "كل زينة وراها حكاية";
   const introCopy = mode === "guest"
-    ? "اختار زينة وسيب لصاحبة الحارة كلمة حلوة."
+    ? "اختار زينة واترك رسالة خاصة."
     : mode === "owner"
       ? "لفّ في حارتك وشوف قد إيه بقت منوّرة."
       : "لفّ في الحارة واكتشف زينة أصحابنا ورسائلهم.";
@@ -112,7 +112,7 @@ export default function SceneExperience({
           {webglAvailable === false ? (
             <div className="fallback-wrap">
               <ScenePoster label="" />
-              <div className="fallback-message"><span className="fallback-glyph">☾</span><strong>الحارة مستنياك</strong><span>المتصفح ده مشغّلش المشهد التفاعلي، بس تقدر تشوف الزينة من هنا.</span><button type="button" onClick={() => { setWebglAvailable(true); setRetryKey((key) => key + 1); }}>جرّب تاني</button></div>
+              <div className="fallback-message"><span className="fallback-glyph">☾</span><strong>الحارة جاهزة للزيارة</strong><span>المشهد التفاعلي غير متاح على هذا المتصفح، ويمكن مشاهدة الزينة هنا.</span><button type="button" onClick={() => { setWebglAvailable(true); setRetryKey((key) => key + 1); }}>إعادة المحاولة</button></div>
             </div>
           ) : (
             <SceneCanvas
@@ -136,8 +136,8 @@ export default function SceneExperience({
         </div>
       </section>
 
-      <section className="ornament-strip" aria-label={mode === "guest" ? "اختار زينة تبعتها" : "اختار زينة"}>
-        <span className="strip-label">{mode === "guest" ? "اختار زينتك" : "زينة من حارتنا"}</span>
+      <section className="ornament-strip" aria-label={mode === "guest" ? "اختيار زينة للإرسال" : "اختيار زينة"}>
+        <span className="strip-label">{mode === "guest" ? "اختار زينة" : "زينة من حارتنا"}</span>
         <div className="ornament-options">
           {visibleOrnaments.map((ornament, index) => <button key={ornament.slot} ref={index === 0 ? returnFocusRef : undefined} className={`ornament-option ornament-${ornament.className}`} onClick={() => selectOrnament(ornament.slot)} aria-label={`${mode === "guest" ? "اختار زينة" : "افتح زينة"} ${ornament.label}`}>
             <span aria-hidden="true">{ornament.mark}</span><small>{ornament.label}</small>
@@ -163,8 +163,8 @@ export default function SceneExperience({
             <span className="message-lantern" aria-hidden="true">✦</span>
             <p className="dialog-kicker">معاينة شكل الرسالة</p>
             <h2 id="message-title">رمضان كريم يا أمينة</h2>
-            <p id="message-body">ربنا يجعل أيامك كلها نور وفرحة، وتفضلي دايمًا منوّرة حارتنا.</p>
-            <span className="message-signature">— جارتك أم نور</span>
+            <p id="message-body">ربنا يجعل أيامك كلها نور وفرحة، وتفضل حارتنا دايمًا منوّرة.</p>
+            <span className="message-signature">— من جيران الحارة</span>
             <button className="dialog-done" onClick={closeMessage}>تسلمي يا حبيبتي</button>
           </section>
         </div>

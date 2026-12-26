@@ -15,10 +15,10 @@ export default async function PublicStreetPage({ params }: { params: Promise<{ s
   try {
     response = await fetch(backendApiUrl(`/api/streets/${encodeURIComponent(slug)}`), { cache: "no-store" });
   } catch {
-    return <main className="product-shell"><section className="neutral-confirmation" role="alert"><strong>مش قادرين نفتح الحارة دلوقتي.</strong><span>جربي تاني بعد شوية.</span><Link className="primary-button" href="/">ارجعي للرئيسية</Link></section></main>;
+    return <main className="product-shell"><section className="neutral-confirmation" role="alert"><strong>تعذر فتح الحارة الآن.</strong><span>أعد المحاولة بعد قليل.</span><Link className="primary-button" href="/">الرئيسية</Link></section></main>;
   }
   if (response.status === 404) notFound();
-  if (!response.ok) return <main className="product-shell"><section className="neutral-confirmation" role="alert"><strong>مش قادرين نفتح الحارة دلوقتي.</strong><span>جربي تاني بعد شوية.</span><Link className="primary-button" href="/">ارجعي للرئيسية</Link></section></main>;
+  if (!response.ok) return <main className="product-shell"><section className="neutral-confirmation" role="alert"><strong>تعذر فتح الحارة الآن.</strong><span>أعد المحاولة بعد قليل.</span><Link className="primary-button" href="/">الرئيسية</Link></section></main>;
 
   const result = await response.json() as { data: PublicStreet };
   const street = result.data;

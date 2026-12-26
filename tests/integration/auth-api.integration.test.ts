@@ -57,7 +57,7 @@ test("auth routes set server-only sessions and return a private-free public proj
   const secondBrowserResponse = await accessRoute.POST(new Request("http://localhost:3000/api/auth/access", {
     method: "POST",
     headers: { Origin: "http://localhost:3000", "Content-Type": "application/json", "X-Real-IP": `access-${key}` },
-    body: JSON.stringify({ accessCode: created.data.accessCode }),
+    body: JSON.stringify({ publicSlug: created.data.publicSlug, accessCode: created.data.accessCode }),
   }));
   assert.equal(secondBrowserResponse.status, 200);
   assert.notEqual(secondBrowserResponse.headers.get("set-cookie"), createCookie);
@@ -66,7 +66,7 @@ test("auth routes set server-only sessions and return a private-free public proj
   const csrfResponse = await accessRoute.POST(new Request("http://localhost:3000/api/auth/access", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ accessCode: created.data.accessCode }),
+    body: JSON.stringify({ publicSlug: created.data.publicSlug, accessCode: created.data.accessCode }),
   }));
   assert.equal(csrfResponse.status, 403);
 

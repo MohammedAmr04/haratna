@@ -52,5 +52,5 @@ export default async function OwnerStreetPage() {
 }
 
 function UnavailableOwnerPage() {
-  return <main className="product-shell"><section className="neutral-confirmation" role="alert"><strong>مش قادرين نفتح لوحة الحارة دلوقتي.</strong><span>حاولي تاني بعد شوية.</span><Link className="primary-button" href="/access">ارجعي للدخول</Link></section></main>;
+  return <main className="product-shell"><section className="neutral-confirmation" role="alert"><strong>تعذر فتح لوحة الحارة الآن.</strong><span>أعد المحاولة بعد قليل.</span><Link className="primary-button" href="/access">دخول الحارة</Link></section></main>;
 }

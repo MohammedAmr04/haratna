@@ -15,7 +15,7 @@ Mutations accept JSON, enforce origin/CSRF where applicable. Use Idempotency-Key
 | POST /api/streets | ownerName, email? | 201 { publicSlug, ownerName, accessCode, emailVerificationPending }; set owner session; accessCode only once |
 | GET /api/streets/[slug] | slug | 200 public street DTO |
 | POST /api/streets/[slug]/decorations | type, color, senderName?, isAnonymous, message | 201 public ornament DTO + count; server assigns slot |
-| POST /api/auth/access | accessCode | 200 { publicSlug }; set session cookie; generic invalid-code response |
+| POST /api/auth/access | publicSlug, accessCode | 200 { publicSlug }; set session cookie; generic invalid-credentials response. `publicSlug` accepts current 12-character and legacy 24-character values. |
 | POST /api/auth/email/request | email | owner only; send verification to pending address; generic acknowledgement |
 | POST /api/auth/recover | email | 202 neutral response regardless of existence; send only to verified addresses |
 | POST /api/auth/verify | token, purpose | consume one-time token after confirmation; verify email (owner-bound) or recover (rotate code, revoke sessions, issue fresh session + code once) |

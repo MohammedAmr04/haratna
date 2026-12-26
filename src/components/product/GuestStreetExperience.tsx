@@ -73,9 +73,9 @@ export function GuestStreetExperience({ street }: { street: PublicStreet }) {
       });
       const body = await response.json() as { data?: { decoration: PublicDecoration }; error?: { code?: string } };
       if (!response.ok || !body.data) {
-        if (body.error?.code === "CAPACITY") setCapacityError("الحارة امتلت. رسالتك لسه موجودة، تقدري تنسخيها وتحفظيها.");
-        else if (body.error?.code === "RATE_LIMITED") setCapacityError("استقبلنا محاولات كتير. استني شوية وجربي تاني.");
-        else setCapacityError("مش قادرين نعلّق الزينة دلوقتي. جربي تاني، ورسالتك محفوظة هنا.");
+        if (body.error?.code === "CAPACITY") setCapacityError("الحارة امتلت. الرسالة ما زالت هنا ويمكن نسخها وحفظها.");
+        else if (body.error?.code === "RATE_LIMITED") setCapacityError("استقبلنا محاولات كثيرة. انتظر قليلًا ثم أعد المحاولة.");
+        else setCapacityError("تعذر تعليق الزينة الآن. أعد المحاولة؛ الرسالة محفوظة هنا.");
         return;
       }
       idempotencyRef.current = null;
@@ -91,7 +91,7 @@ export function GuestStreetExperience({ street }: { street: PublicStreet }) {
       setPickerOpen(false);
       setFeedback("اتعلقت زينتك، الحارة نورت!");
     } catch {
-      setCapacityError("الاتصال فصل. جربي تاني؛ هنعيد نفس الطلب من غير ما نكرر الزينة.");
+      setCapacityError("انقطع الاتصال. أعد المحاولة؛ سنكرر الطلب نفسه من دون إضافة زينة مرتين.");
     } finally {
       setSubmitting(false);
     }
@@ -107,7 +107,7 @@ export function GuestStreetExperience({ street }: { street: PublicStreet }) {
       <p className="guest-feedback" role="status" aria-live="polite">{feedback}</p>
 
       {pickerOpen && (
-        <ResponsiveDialog title="علّق زينة وسيب كلمة حلوة" description="رسالتك خاصة بصاحبة الحارة، ومش بتظهر للزوار." onClose={closePicker} className="ornament-picker">
+        <ResponsiveDialog title="علّق زينة واترك كلمة حلوة" description="رسالتك خاصة ولا تظهر للزوار." onClose={closePicker} className="ornament-picker">
           {capacityError && <p className="form-alert" role="alert">{capacityError}</p>}
           <div className="ornament-preview" aria-live="polite">
             <span className="ornament-preview-mark" style={{ color: palette.find((item) => item.value === draft.color)?.color }}>{selectedOrnament.mark}</span>
@@ -117,7 +117,7 @@ export function GuestStreetExperience({ street }: { street: PublicStreet }) {
 
           <form className="decoration-form" onSubmit={submit} noValidate>
             <fieldset className="form-fieldset">
-              <legend>اختار شكل الزينة</legend>
+              <legend>شكل الزينة</legend>
               <div className="type-choices">
                 {ornamentTypes.map((ornament) => <button key={ornament.value} type="button" className={`type-choice ${draft.type === ornament.value ? "is-selected" : ""}`} aria-pressed={draft.type === ornament.value} onClick={() => { idempotencyRef.current = null; setDraft((current) => ({ ...current, type: ornament.value })); track({ name: "decoration_selected", properties: { type: ornament.value, color: draft.color } }); }}><span aria-hidden="true">{ornament.mark}</span><small>{ornament.label}</small></button>)}
               </div>
@@ -141,7 +141,7 @@ export function GuestStreetExperience({ street }: { street: PublicStreet }) {
               {errors.senderName && <small className="field-error" id="sender-name-error" role="alert">{errors.senderName}</small>}
             </label>}
             <label className="anonymous-toggle"><input type="checkbox" checked={draft.isAnonymous} onChange={(event) => { idempotencyRef.current = null; setDraft((current) => ({ ...current, isAnonymous: event.target.checked })); setErrors((current) => ({ ...current, senderName: undefined })); }} /><span className="checkmark" aria-hidden="true" /><span>ابعتها من غير اسم</span></label>
-            <div className="picker-footer"><span>رسالتك بتفضل خاصة لصاحبة الحارة.</span><button type="submit" className="primary-button" disabled={submitting || decorations.length >= 12}>{submitting ? "بعلّق الزينة…" : "علّق الزينة"} <span aria-hidden="true">←</span></button></div>
+            <div className="picker-footer"><span>رسالتك خاصة ولا تظهر للزوار.</span><button type="submit" className="primary-button" disabled={submitting || decorations.length >= 12}>{submitting ? "جارٍ تعليق الزينة…" : "علّق الزينة"} <span aria-hidden="true">←</span></button></div>
             {decorations.length >= 12 && <p className="field-error capacity-note" role="status">الحارة وصلت لسعتها في المعاينة دي.</p>}
           </form>
         </ResponsiveDialog>

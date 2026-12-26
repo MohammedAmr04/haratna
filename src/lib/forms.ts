@@ -45,6 +45,13 @@ export function normalizeAccessCode(code: string): string {
   return code.replace(/\s+/g, "").toUpperCase();
 }
 
+export function normalizePublicSlug(input: string): string | null {
+  const value = input.trim();
+  const sharedUrlMatch = value.match(/\/s\/([A-Za-z0-9_-]+)\/?(?:[?#].*)?$/);
+  const slug = sharedUrlMatch?.[1] ?? value;
+  return /^(?:[A-Za-z0-9_-]{12}|[A-Za-z0-9_-]{24})$/.test(slug) ? slug : null;
+}
+
 export function validateRecoveryEmail(input: string):
   | { valid: true; email: string }
   | { valid: false; error: string } {

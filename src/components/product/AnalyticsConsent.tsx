@@ -70,7 +70,7 @@ export function AnalyticsConsent() {
         <aside className="analytics-consent" dir="rtl" aria-label="اختيار التحليلات" aria-live="polite">
           <div>
             <strong>تحسين تجربة حارتنا</strong>
-            <p>{notice} تقدري تغيّري اختيارك من زر الخصوصية.</p>
+            <p>{notice} يمكن تغيير الاختيار من زر الخصوصية.</p>
           </div>
           <div className="analytics-consent-actions">
             <button type="button" onClick={() => choose(true)}>{hasClarity ? "موافقة على التحليلات وتسجيل التصفح" : "موافقة على التحليلات"}</button>

@@ -43,7 +43,7 @@ export function OwnerDashboard({
         if (!payload.data || payload.data.locked) throw new Error("الرسائل لسه مقفولة.");
         if (current) setMessages(payload.data.messages ?? []);
       })
-      .catch(() => { if (current) setFeedback("مش قادرين نحمّل الرسائل دلوقتي. حدّثي الصفحة وجربي تاني."); })
+      .catch(() => { if (current) setFeedback("تعذر تحميل الرسائل الآن. حدّث الصفحة وأعد المحاولة."); })
       .finally(() => { if (current) setMessagesLoading(false); });
     return () => { current = false; };
   }, [isUnlocked]);
@@ -65,7 +65,7 @@ export function OwnerDashboard({
   };
 
   const removeMessage = async () => {
-    if (!activeMessage || !window.confirm("تحبي تحذفي الزينة والرسالة دي؟ الحذف نهائي.")) return;
+    if (!activeMessage || !window.confirm("هل تريد حذف الزينة والرسالة؟ الحذف نهائي.")) return;
     setPending(true);
     try {
       const response = await fetch(`/api/me/messages/${activeMessage.id}`, { method: "DELETE" });
@@ -75,7 +75,7 @@ export function OwnerDashboard({
       setFeedback("الزينة والرسالة اتحذفوا.");
       router.refresh();
     } catch {
-      setFeedback("مش قادرين نحذف الزينة دلوقتي. جربي تاني.");
+      setFeedback("تعذر حذف الزينة الآن. أعد المحاولة.");
     } finally {
       setPending(false);
     }
@@ -87,7 +87,7 @@ export function OwnerDashboard({
     try {
       const response = await fetch("/api/auth/email/request", { method: "POST" });
       if (!response.ok) throw new Error("مش قادرين نبعت رسالة التأكيد دلوقتي.");
-      setFeedback("لو فيه إيميل غير مؤكد لحارتك، هتوصلك رسالة تأكيد.");
+      setFeedback("إذا كان هناك بريد غير مؤكد للحارة، ستصل رسالة تأكيد.");
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : "مش قادرين نبعت رسالة التأكيد دلوقتي.");
     } finally {
@@ -116,28 +116,28 @@ export function OwnerDashboard({
         if (message) void openMessage(message);
       }} />
       <main className="owner-content" aria-labelledby="owner-panel-title">
-        <div className="owner-review-banner"><span aria-hidden="true">✦</span><span><strong>حساب صاحبة الحارة</strong><small>الدخول محمي بكود الحارة السري.</small></span><button type="button" className="secondary-link" disabled={pending} onClick={logout}>تسجيل الخروج</button></div>
+        <div className="owner-review-banner"><span aria-hidden="true">✦</span><span><strong>لوحة مالك الحارة</strong><small>الدخول محمي بكود الحارة السري.</small></span><button type="button" className="secondary-link" disabled={pending} onClick={logout}>تسجيل الخروج</button></div>
         <section className="owner-status-card">
-          <div className="owner-status-top"><div><p className="eyebrow">حالتك مع الرسائل</p><h2 id="owner-panel-title">{isUnlocked ? "حارتك جاهزة" : "رسائلك مستنياكي"}</h2></div><span className={`status-pill ${isUnlocked ? "is-unlocked" : "is-locked"}`}><span aria-hidden="true">{isUnlocked ? "✦" : "⌑"}</span>{isUnlocked ? "مفتوحة" : "مقفولة"}</span></div>
-          <p className="owner-status-copy">{isUnlocked ? "رسائل أصحابك خاصة بيكي وبتظهر هنا." : lockCopy}</p>
+          <div className="owner-status-top"><div><p className="eyebrow">حالة الرسائل</p><h2 id="owner-panel-title">{isUnlocked ? "حارتك جاهزة" : "الرسائل مقفولة مؤقتًا"}</h2></div><span className={`status-pill ${isUnlocked ? "is-unlocked" : "is-locked"}`}><span aria-hidden="true">{isUnlocked ? "✦" : "⌑"}</span>{isUnlocked ? "مفتوحة" : "مقفولة"}</span></div>
+          <p className="owner-status-copy">{isUnlocked ? "الرسائل خاصة ولا تظهر للزوار." : lockCopy}</p>
           <div className="owner-status-bottom"><span>{new Intl.NumberFormat("ar-EG").format(decorationCount)} زينة في حارتك</span></div>
         </section>
 
         {hasEmail && !emailVerified && <section className="owner-share-card" aria-label="تأكيد إيميل الاستعادة">
-          <div><strong>أكدي إيميل الاستعادة</strong><small>الإيميل المؤكد بيساعدك ترجعي كود الحارة لو نسيتيه.</small></div>
-          <button type="button" className="secondary-link" disabled={pending} onClick={requestVerification}>{pending ? "بنبعت…" : "ابعتلي رسالة تأكيد"}</button>
+          <div><strong>تأكيد بريد الاستعادة</strong><small>البريد المؤكد يساعد على استعادة كود الحارة.</small></div>
+          <button type="button" className="secondary-link" disabled={pending} onClick={requestVerification}>{pending ? "جارٍ الإرسال…" : "إرسال رسالة تأكيد"}</button>
         </section>}
         {hasEmail && emailVerified && <p className="owner-feedback" role="status">إيميل الاستعادة مؤكد.</p>}
 
         <section className="owner-share-card" aria-label="مشاركة حارتك">
-          <div><strong>خلي أصحابك ينوّروا حارتك</strong><small>الرابط عام، ورسائلهم تفضل خاصة بيكي.</small></div>
+          <div><strong>خلّي الأصدقاء ينوّروا الحارة</strong><small>الرابط عام، والرسائل تظل خاصة.</small></div>
           <SharePublicLink url={publicUrl} />
         </section>
 
         <section className="owner-messages-section" aria-labelledby="messages-heading">
           <div className="section-heading"><div><p className="eyebrow">اللي وصل لحارتك</p><h2 id="messages-heading">زينة حبايبك <span>{new Intl.NumberFormat("ar-EG").format(decorationCount)}</span></h2></div><span className="message-lock-icon" aria-hidden="true">{isUnlocked ? "✦" : "⌑"}</span></div>
           {!isUnlocked ? (
-            <div className="locked-messages"><span className="locked-illustration" aria-hidden="true">☾</span><strong>الكلام الحلو لسه مستنيكي</strong><p>{lockCopy}</p><span className="locked-count">{new Intl.NumberFormat("ar-EG").format(decorationCount)} زينة مقفولة</span></div>
+            <div className="locked-messages"><span className="locked-illustration" aria-hidden="true">☾</span><strong>الكلام الحلو في انتظارك</strong><p>{lockCopy}</p><span className="locked-count">{new Intl.NumberFormat("ar-EG").format(decorationCount)} زينة مقفولة</span></div>
           ) : messagesLoading ? (
             <div className="empty-messages" role="status">بنجمع رسائل أصحابك…</div>
           ) : messages.length === 0 ? (
@@ -146,7 +146,7 @@ export function OwnerDashboard({
             <div className="owner-message-list" aria-label="رسائل الزينة">
               {messages.map((message) => <button className={`owner-message-item ${message.openedAt ? "is-opened" : ""}`} type="button" key={message.id} onClick={() => void openMessage(message)}>
                 <span className="owner-message-ornament" aria-hidden="true">{message.type === "lantern" ? "♙" : message.type === "crescent" ? "☾" : message.type === "heart" ? "♥" : message.type === "drum" ? "◉" : message.type === "bunting" ? "⚑" : "✦"}</span>
-                <span><strong>{message.isAnonymous ? "رسالة من غير اسم" : `من ${message.senderName}`}</strong><small>{message.openedAt ? "اتقرت" : "رسالة جديدة · اضغطي عشان تفتحيها"}</small></span>
+                <span><strong>{message.isAnonymous ? "رسالة من غير اسم" : `من ${message.senderName}`}</strong><small>{message.openedAt ? "اتقرت" : "رسالة جديدة · اضغط لفتحها"}</small></span>
                 <span aria-hidden="true">←</span>
               </button>)}
             </div>
@@ -154,10 +154,10 @@ export function OwnerDashboard({
         </section>
         <p className="owner-feedback" role="status" aria-live="polite">{feedback}</p>
       </main>
-      {activeMessage && <ResponsiveDialog title={activeMessage.isAnonymous ? "رسالة من غير اسم" : `رسالة من ${activeMessage.senderName}`} description="الرسالة دي خاصة بصاحبة الحارة." onClose={() => setActiveMessage(null)} className="owner-message-dialog">
+      {activeMessage && <ResponsiveDialog title={activeMessage.isAnonymous ? "رسالة من غير اسم" : `رسالة من ${activeMessage.senderName}`} description="هذه الرسالة خاصة بمالك الحارة." onClose={() => setActiveMessage(null)} className="owner-message-dialog">
         <span className="message-lantern" aria-hidden="true">✦</span>
         <p className="owner-private-message">{activeMessage.message}</p>
-        <button type="button" className="danger-link" onClick={() => void removeMessage()} disabled={pending}>احذفي الزينة والرسالة</button>
+        <button type="button" className="danger-link" onClick={() => void removeMessage()} disabled={pending}>حذف الزينة والرسالة</button>
       </ResponsiveDialog>}
     </>
   );

@@ -17,10 +17,13 @@ test("street creation rejects extra fields and names outside the accepted range"
   assert.equal(streetCreateRequestSchema.safeParse({ ownerName: " ".repeat(45) }).success, false);
 });
 
-test("access requests accept only a bounded nonempty code", () => {
-  assert.equal(accessCodeRequestSchema.safeParse({ accessCode: " abcdef " }).success, true);
-  assert.equal(accessCodeRequestSchema.safeParse({ accessCode: "" }).success, false);
-  assert.equal(accessCodeRequestSchema.safeParse({ accessCode: "x".repeat(80) }).success, false);
+test("access requests require a public slug and a bounded nonempty code", () => {
+  const validAccess = { publicSlug: "aB3dE5fG7hJ9", accessCode: "AB12-CD34" };
+  assert.equal(accessCodeRequestSchema.safeParse(validAccess).success, true);
+  assert.equal(accessCodeRequestSchema.safeParse({ ...validAccess, accessCode: "" }).success, false);
+  assert.equal(accessCodeRequestSchema.safeParse({ ...validAccess, publicSlug: "short" }).success, false);
+  assert.equal(accessCodeRequestSchema.safeParse({ ...validAccess, publicSlug: "aB3dE5fG7hJ9abcdef012345" }).success, true);
+  assert.equal(accessCodeRequestSchema.safeParse({ ...validAccess, accessCode: "x".repeat(80) }).success, false);
 });
 
 test("recovery and verification accept only valid email and one-time token shapes", () => {

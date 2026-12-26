@@ -14,6 +14,6 @@ export async function POST(request: Request): Promise<Response> {
     const response = apiResponse({ recovered: true, publicSlug: result.publicSlug, ownerName: result.ownerName, accessCode: result.accessCode }, 200);
     return withSessionCookie(response, result.sessionToken, result.sessionExpiresAt);
   } catch {
-    return apiError("UNAVAILABLE", "مش قادرين نأكد الرابط دلوقتي. جربي تاني بعد شوية.", 503);
+    return apiError("UNAVAILABLE", "تعذر تأكيد الرابط الآن. أعد المحاولة بعد قليل.", 503);
   }
 }

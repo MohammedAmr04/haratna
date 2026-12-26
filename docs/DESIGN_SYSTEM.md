@@ -34,11 +34,11 @@ Ornament picker as accessible bottom sheet on phone, dialog on desktop; visual p
 Same scene, owner-only status and actions: share, message list, access/recovery settings and sign out. Locked state displays countdown if confirmed, otherwise “الرسائل هتتفتح مع بداية رمضان”. After unlock, select decoration or list row; open a warm cream message card with sender (or “شخص مجهول”), message and close/delete actions.
 
 ### Access & recovery
-Single code field, clear private nature, paste allowed, email recovery link. Neutral recovery confirmation; no email enumeration.
+Accept the public slug (or a pasted street link) and private access code. Keep the two fields compact, support paste, explain that the code is private, and offer email recovery. Neutral recovery confirmation; no email enumeration.
 
 ## Behavior & accessibility
 - Mobile 320–430px first; tablet/desktop use larger canvas and centered constrained panels. Keep scene aspect/height reserved, avoid layout shifts.
 - All functions keyboard-operable; focus restore after dialog, escape to dismiss, visible focus, labels and status announcements. Canvas not sole interface: equivalent list.
 - Drag must not open a message; separate click/tap by movement threshold. Provide reset and labeled rotate controls.
 - Decorative sway/glow and reveal subtle; reduced-motion sets static ornament motion, no auto-orbit; user-controlled rotation remains available.
-- Background music not MVP; no autoplay. Loading uses poster; error and empty states retain actions.
+- Optional Ramadan audio starts only after an explicit user action. Offer a small voice picker beside the wordmark, preview choices before selecting, and keep playback controls accessible. Never autoplay. Loading uses poster; error and empty states retain actions.

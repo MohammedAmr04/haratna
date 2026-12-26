@@ -8,6 +8,7 @@ export const streetCreateRequestSchema = z.strictObject({
 });
 
 export const accessCodeRequestSchema = z.strictObject({
+  publicSlug: z.string().trim().regex(/^(?:[A-Za-z0-9_-]{12}|[A-Za-z0-9_-]{24})$/),
   accessCode: z.string().trim().min(1).max(64),
 });
 
