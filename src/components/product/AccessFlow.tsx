@@ -51,7 +51,7 @@ export function AccessFlow() {
         <p>{t("enter-your-private-street-code-to-retu-ea626b")}</p>
       </div>
       <form className="flow-card access-form" onSubmit={submit} noValidate>
-        <div className="demo-notice"><span aria-hidden="true">✦</span> {t("your-access-code-is-secret-and-checked-28ddc5")}</div>
+        <div className="demo-notice">{t("your-access-code-is-secret-and-checked-28ddc5")}</div>
         <label className="form-field">
           <span>{t("street-link-label")}</span>
           <input dir="ltr" autoComplete="url" inputMode="url" value={streetLink} onChange={(event) => { setStreetLink(event.target.value); setError(""); }} aria-invalid={Boolean(error)} aria-describedby="street-link-help" placeholder={t("street-link-placeholder")} />

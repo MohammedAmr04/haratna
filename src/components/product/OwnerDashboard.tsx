@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import SceneExperience from "@/components/scene/SceneExperience";
 import type { OwnerMessage } from "@/lib/demo/public-street";
 import { ResponsiveDialog } from "./ResponsiveDialog";
-import { SharePublicLink } from "./CopyButton";
+import { CopyButton, SharePublicLink } from "./CopyButton";
 import { usePublicUrl } from "./usePublicUrl";
 import { useLocale, useTranslations } from "next-intl";
 import { defaultStreetCustomization, type StreetCustomization } from "@/lib/scene/customization";
@@ -152,9 +152,9 @@ export function OwnerDashboard({
         if (message) void openMessage(message);
       }} />
       <main className="owner-content" aria-labelledby="owner-panel-title">
-        <div className="owner-review-banner"><span aria-hidden="true">✦</span><span><strong>{t("street-owner-access-5164a2")}</strong><small>{t("access-is-protected-by-your-private-st-ee9637")}</small></span><button type="button" className="secondary-link" disabled={pending} onClick={logout}>{t("sign-out-dc1649")}</button></div>
+        <div className="owner-review-banner"><span><strong>{t("street-owner-access-5164a2")}</strong><small>{t("access-is-protected-by-your-private-st-ee9637")}</small></span><button type="button" className="secondary-link" disabled={pending} onClick={logout}>{t("sign-out-dc1649")}</button></div>
         <section className="owner-status-card">
-          <div className="owner-status-top"><div><p className="eyebrow">{t("message-status-756912")}</p><h2 id="owner-panel-title">{isUnlocked ? t("your-street-is-ready-5a0da9") : t("your-messages-are-waiting-93b130")}</h2></div><span className={`status-pill ${isUnlocked ? "is-unlocked" : "is-locked"}`}><span aria-hidden="true">{isUnlocked ? "✦" : "⌑"}</span>{isUnlocked ? t("open-cf9b77") : t("locked-a79888")}</span></div>
+          <div className="owner-status-top"><div><p className="eyebrow">{t("message-status-756912")}</p><h2 id="owner-panel-title">{isUnlocked ? t("your-street-is-ready-5a0da9") : t("your-messages-are-waiting-93b130")}</h2></div><span className={`status-pill ${isUnlocked ? "is-unlocked" : "is-locked"}`}>{isUnlocked ? t("open-cf9b77") : t("locked-a79888")}</span></div>
           <p className="owner-status-copy">{isUnlocked ? t("your-friends-private-messages-appear-h-44c813") : lockCopy}</p>
           <div className="owner-status-bottom"><span>{new Intl.NumberFormat(locale).format(decorationCount)} {t("decorations-in-your-street-340c38")}</span></div>
         </section>
@@ -167,21 +167,24 @@ export function OwnerDashboard({
 
         <section className="owner-share-card" aria-label={t("share-your-street-7c25bf")}>
           <div><strong>{t("invite-friends-to-brighten-your-street-9987f6")}</strong><small>{t("the-link-is-public-their-messages-stay-b3701e")}</small></div>
-          <SharePublicLink url={publicUrl} />
+          <div className="owner-public-link">
+            <div className="owner-public-link-row"><input readOnly aria-label={t("public-street-link-to-copy-a0b67d")} value={publicUrl} dir="ltr" onFocus={(event) => event.currentTarget.select()} /><CopyButton value={publicUrl} label={t("copy-link-2f84ee")} /></div>
+            <SharePublicLink url={publicUrl} />
+          </div>
         </section>
 
         <section className="owner-messages-section" aria-labelledby="messages-heading">
-          <div className="section-heading"><div><p className="eyebrow">{t("what-arrived-in-your-street-289d58")}</p><h2 id="messages-heading">{t("friends-decorations-39118a")} <span>{new Intl.NumberFormat(locale).format(decorationCount)}</span></h2></div><span className="message-lock-icon" aria-hidden="true">{isUnlocked ? "✦" : "⌑"}</span></div>
+          <div className="section-heading"><div><p className="eyebrow">{t("what-arrived-in-your-street-289d58")}</p><h2 id="messages-heading">{t("friends-decorations-39118a")} <span>{new Intl.NumberFormat(locale).format(decorationCount)}</span></h2></div></div>
           {!isUnlocked ? (
             <div className="locked-messages"><span className="locked-illustration" aria-hidden="true">☾</span><strong>{t("kind-words-are-waiting-for-you-028dc9")}</strong><p>{lockCopy}</p><span className="locked-count">{new Intl.NumberFormat(locale).format(decorationCount)} {t("locked-decorations-4e5367")}</span></div>
           ) : messagesLoading ? (
             <div className="empty-messages" role="status">{t("loading-your-friends-messages-e4baa5")}</div>
           ) : messages.length === 0 ? (
-            <div className="empty-messages"><span aria-hidden="true">✧</span><strong>{t("no-decorations-yet-fb5de1")}</strong><p>{t("when-someone-hangs-a-decoration-you-ll-e576ea")}</p></div>
+            <div className="empty-messages"><strong>{t("no-decorations-yet-fb5de1")}</strong><p>{t("when-someone-hangs-a-decoration-you-ll-e576ea")}</p></div>
           ) : (
             <div className="owner-message-list" aria-label={t("decoration-messages-6dd359")}>
               {messages.map((message) => <button className={`owner-message-item ${message.openedAt ? "is-opened" : ""}`} type="button" key={message.id} onClick={() => void openMessage(message)}>
-                <span className="owner-message-ornament" aria-hidden="true">{message.type === "lantern" ? "♙" : message.type === "crescent" ? "☾" : message.type === "heart" ? "♥" : message.type === "drum" ? "◉" : message.type === "bunting" ? "⚑" : "✦"}</span>
+                <span className="owner-message-ornament" aria-hidden="true">{message.type === "lantern" ? "♙" : message.type === "crescent" ? "☾" : message.type === "heart" ? "♥" : message.type === "drum" ? "◉" : message.type === "bunting" ? "⚑" : "★"}</span>
                 <span><strong>{message.isAnonymous ? t("anonymous-message-5f3a7d") : <>{t("from-3f6605")} <bdi dir="auto">{message.senderName}</bdi></>}</strong><small>{message.openedAt ? t("read-852b43") : t("new-message-select-to-open-abf90e")}</small></span>
                 <span aria-hidden="true">←</span>
               </button>)}
@@ -215,7 +218,6 @@ export function OwnerDashboard({
         </aside>
       </div>}
       {activeMessage && <ResponsiveDialog title={activeMessage.isAnonymous ? t("anonymous-message-5f3a7d") : <>{t("message-from-8bfd0d")} <bdi dir="auto">{activeMessage.senderName}</bdi></>} description={t("this-message-is-private-to-the-street--0fa5cf")} onClose={() => setActiveMessage(null)} className="owner-message-dialog">
-        <span className="message-lantern" aria-hidden="true">✦</span>
         <p className="owner-private-message" dir="auto">{activeMessage.message}</p>
         <button type="button" className="danger-link" onClick={() => void removeMessage()} disabled={pending}>{t("delete-decoration-and-message-cd95ec")}</button>
       </ResponsiveDialog>}

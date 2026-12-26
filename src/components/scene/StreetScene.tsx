@@ -5,7 +5,7 @@ import type { ThreeEvent } from "@react-three/fiber";
 import { Html, OrbitControls } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Component, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import type { ComponentRef, ReactNode, RefObject } from "react";
+import type { ComponentRef, KeyboardEvent, ReactNode, RefObject } from "react";
 import * as THREE from "three";
 import type { OrnamentType } from "@/lib/scene/slots";
 import { fullCapacityOrnaments, sampleOrnaments, sceneSlots } from "@/lib/scene/slots";
@@ -318,41 +318,34 @@ export function StreetScene({ onOrnamentClick, onFallback, fullCapacity, ornamen
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const dragged = useRef(false);
   const interactionTracked = useRef(false);
-  const [hint, setHint] = useState(true);
-
-  useEffect(() => {
-    const rotate = (event: Event) => {
-      const custom = event as CustomEvent<number>;
-      const orbit = controls.current;
-      if (orbit) {
-        orbit.getAzimuthalAngle();
-        orbit.setAzimuthalAngle(orbit.getAzimuthalAngle() + custom.detail);
-        orbit.update();
-      }
-      if (!interactionTracked.current) { interactionTracked.current = true; track({ name: "scene_interacted", properties: { input: "button" } }); }
-      setHint(false);
-    };
-    const reset = () => {
-      const orbit = controls.current;
-      if (orbit) { orbit.reset(); orbit.update(); }
-      setHint(true);
-    };
-    window.addEventListener("scene-rotate", rotate);
-    window.addEventListener("scene-reset", reset);
-    return () => { window.removeEventListener("scene-rotate", rotate); window.removeEventListener("scene-reset", reset); };
-  }, []);
 
   const handlePointer = (event: ThreeEvent<PointerEvent>) => {
     if (!pointerStart.current) return;
     if (Math.hypot(event.clientX - pointerStart.current.x, event.clientY - pointerStart.current.y) > 8) {
       dragged.current = true;
-      setHint(false);
       if (!interactionTracked.current) { interactionTracked.current = true; track({ name: "scene_interacted", properties: { input: "drag" } }); }
     }
   };
 
-  return <SceneErrorBoundary onError={onFallback}><div className="scene-canvas-wrap" onPointerDown={(event) => { pointerStart.current = { x: event.clientX, y: event.clientY }; dragged.current = false; }} onPointerMove={(event) => {
-    if (pointerStart.current && Math.hypot(event.clientX - pointerStart.current.x, event.clientY - pointerStart.current.y) > 8) { dragged.current = true; setHint(false); }
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      const orbit = controls.current;
+      if (orbit) {
+        orbit.setAzimuthalAngle(orbit.getAzimuthalAngle() + (event.key === "ArrowLeft" ? 0.35 : -0.35));
+        orbit.update();
+      }
+      if (!interactionTracked.current) { interactionTracked.current = true; track({ name: "scene_interacted", properties: { input: "keyboard" } }); }
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      controls.current?.reset();
+      controls.current?.update();
+      if (!interactionTracked.current) { interactionTracked.current = true; track({ name: "scene_interacted", properties: { input: "keyboard" } }); }
+    }
+  };
+
+  return <SceneErrorBoundary onError={onFallback}><div className="scene-canvas-wrap" tabIndex={0} aria-label={locale === "en" ? "Interactive street. Use left and right arrow keys to rotate; Home resets the view." : "حارة تفاعلية. استخدم السهمين يمين وشمال للدوران، و Home لإعادة العرض."} onKeyDown={handleKeyDown} onPointerDown={(event) => { pointerStart.current = { x: event.clientX, y: event.clientY }; dragged.current = false; }} onPointerMove={(event) => {
+    if (pointerStart.current && Math.hypot(event.clientX - pointerStart.current.x, event.clientY - pointerStart.current.y) > 8) dragged.current = true;
   }} onPointerUp={() => { pointerStart.current = null; }} onPointerCancel={() => { pointerStart.current = null; }}>
     <Canvas
       shadows="soft"
@@ -374,6 +367,5 @@ export function StreetScene({ onOrnamentClick, onFallback, fullCapacity, ornamen
         <SceneContents onSelect={(slotId) => { if (!dragged.current) onOrnamentClick(slotId); }} onPointer={handlePointer} fullCapacity={fullCapacity} controls={controls} ornaments={ornaments} customization={customization} />
       </Suspense>
     </Canvas>
-    <div className={`scene-stars ${hint ? "" : "scene-stars-faded"}`} aria-hidden="true">✦　 ·　　✧　 ·　　 ✧　·　 ✦</div>
   </div></SceneErrorBoundary>;
 }

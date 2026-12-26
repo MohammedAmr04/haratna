@@ -10,7 +10,7 @@ Goal: learn whether the creation → sharing → decoration → return loop work
 | street_created | creation API success shown once | none |
 | share_clicked | share intent | channel category, surface |
 | street_visited | public view | none |
-| scene_interacted | first meaningful drag or orbit-button interaction per visit | input category |
+| scene_interacted | first meaningful drag or keyboard rotation per visit | input category |
 | scene_rotated | first meaningful rotation per visit | input type |
 | decoration_started | picker opened | surface |
 | decoration_selected | confirmed type selection | type, palette color |

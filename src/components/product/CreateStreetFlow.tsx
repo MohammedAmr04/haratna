@@ -76,7 +76,7 @@ export function CreateStreetFlow() {
 
       {!createdStreet ? (
         <form className="flow-card create-form" onSubmit={submit} noValidate>
-          <div className="demo-notice"><span aria-hidden="true">✦</span> {t("your-private-details-stay-private-the--63ee10")}</div>
+          <div className="demo-notice">{t("your-private-details-stay-private-the--63ee10")}</div>
           <label className="form-field">
             <span>{t("name-shown-on-your-street-92a090")} <b aria-hidden="true">*</b></span>
             <input data-clarity-mask="true" autoComplete="name" maxLength={60} value={ownerName} onChange={(event) => setOwnerName(event.target.value)} aria-invalid={Boolean(errors.ownerName)} aria-describedby={errors.ownerName ? "owner-name-error" : undefined} placeholder={t("example-amina-ceed2e")} dir="auto" />
