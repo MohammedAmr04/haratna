@@ -3,6 +3,13 @@
 ## Art direction
 Egyptian nostalgia × clay-style low-poly miniature × warm Ramadan lights. A small diorama on a circular plinth with two/three Egyptian houses, balconies, mashrabiya-inspired window patterns and colored fabric bunting. Original design with recognizable local architecture, not an imitation of a specific site. Midnight-blue backdrop and subtle stars; large scene, minimal chrome. No game HUD.
 
+### Immersive street shell
+- The public, owner, and first-visit scene uses the full viewport as its canvas; do not enclose the diorama in a bordered card or centered dashboard column.
+- Keep brand, language, sound, street name/count, orbit controls, and decoration choices as small floating controls with translucent dark surfaces only where contrast needs them.
+- Place the scene name and primary action near the lower side of the scene. Keep the scene legible behind overlays and leave the 3D canvas as the dominant surface.
+- Use safe-area insets on mobile. Keep the decoration picker reachable without covering the street, and keep the page scrollable outside the canvas.
+- Respect reduced motion for entrance transitions and all future ambient scene motion.
+
 ## Tokens
 | Role | Value |
 |---|---|
