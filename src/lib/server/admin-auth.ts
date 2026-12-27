@@ -94,7 +94,7 @@ async function matchesPassword(password: string, storedDigest: string | undefine
 
 export async function authenticateAdmin(email: string, password: string): Promise<{ passwordDigest: string } | null> {
   const env = getServerEnv();
-  const configuredEmail = env.GMAIL_USER?.trim().toLowerCase();
+  const configuredEmail = (env.ADMIN_EMAIL ?? env.GMAIL_USER)?.trim().toLowerCase();
   const suppliedEmail = email.trim().toLowerCase();
   const account = await getPrisma().adminAccount.findUnique({ where: { id: "primary" }, select: { passwordDigest: true } });
   const passwordMatches = await matchesPassword(password, account?.passwordDigest);
@@ -103,7 +103,8 @@ export async function authenticateAdmin(email: string, password: string): Promis
 }
 
 export function getAdminEmail(): string | undefined {
-  return getServerEnv().GMAIL_USER?.trim().toLowerCase();
+  const env = getServerEnv();
+  return (env.ADMIN_EMAIL ?? env.GMAIL_USER)?.trim().toLowerCase();
 }
 
 export function digestAdminOtp(purpose: "activation" | "reset", code: string): string {

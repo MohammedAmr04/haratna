@@ -7,6 +7,7 @@ const emailFrom = optionalValue.pipe(z.string().refine((value) => {
 }, "Expected an email address, optionally with a display name.").optional());
 
 export const emailConfigSchema = z.object({
+  ADMIN_EMAIL: optionalValue.pipe(z.string().email().optional()),
   EMAIL_TRANSPORT: z.enum(["mock", "gmail"]).optional(),
   EMAIL_FROM: emailFrom,
   GMAIL_USER: optionalValue.pipe(z.string().email().optional()),
