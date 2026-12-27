@@ -5,7 +5,6 @@ coverage/
 .test-build/
 *.tsbuildinfo
 .DS_Store
-.env*
 !.env.example
 .local-test-pgdata/
 .local-test-postgres.log
