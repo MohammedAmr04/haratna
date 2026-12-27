@@ -18,7 +18,7 @@ function isCredentialConflict(error: unknown): boolean {
 }
 
 async function lockOtpPurpose(tx: Prisma.TransactionClient, purpose: AdminOtpPurpose): Promise<void> {
-  await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`haratna-admin-otp:${purpose}`})::bigint)`;
+  await tx.$queryRaw`SELECT 1 AS locked FROM (SELECT pg_advisory_xact_lock(hashtext(${`haratna-admin-otp:${purpose}`})::bigint)) AS otp_lock`;
 }
 
 export async function requestAdminOtp(input: { purpose: AdminOtpPurpose; clientIp: string; locale: Locale }): Promise<AdminOtpRequestResult> {
