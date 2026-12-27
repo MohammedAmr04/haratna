@@ -166,6 +166,8 @@ export function AdminDashboard() {
           ? "admin-rate-limited"
           : payload?.error?.code === "VALIDATION"
             ? "admin-password-rules"
+            : payload?.error?.code === "UNAVAILABLE"
+              ? "admin-load-failed"
             : "admin-otp-invalid";
         setMessage(t(key));
         return;

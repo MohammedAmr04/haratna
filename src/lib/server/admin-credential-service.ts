@@ -13,8 +13,8 @@ export class AdminEmailUnavailableError extends Error {
   constructor() { super("Admin email is not configured."); }
 }
 
-function isCredentialConflict(error: unknown): boolean {
-  return typeof error === "object" && error !== null && "code" in error && (error.code === "P2002" || error.code === "P2034");
+function hasPrismaCode(error: unknown, code: string): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === code;
 }
 
 async function lockOtpPurpose(tx: Prisma.TransactionClient, purpose: AdminOtpPurpose): Promise<void> {
@@ -65,39 +65,43 @@ export async function completeAdminOtp(input: { purpose: AdminOtpPurpose; code: 
   const prisma = getPrisma();
   const now = new Date();
 
-  try {
-    return await prisma.$transaction(async (tx) => {
-      await lockOtpPurpose(tx, input.purpose);
-      const challenge = await tx.adminOtp.findUnique({ where: { purpose: input.purpose } });
-      if (!challenge || challenge.consumedAt || challenge.expiresAt <= now || challenge.attempts >= 5) return false;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      return await prisma.$transaction(async (tx) => {
+        await lockOtpPurpose(tx, input.purpose);
+        const challenge = await tx.adminOtp.findUnique({ where: { purpose: input.purpose } });
+        if (!challenge || challenge.consumedAt || challenge.expiresAt <= now || challenge.attempts >= 5) return false;
 
-      if (!adminOtpMatches(input.purpose, input.code, challenge.codeDigest)) {
-        const attempts = challenge.attempts + 1;
-        await tx.adminOtp.updateMany({
+        if (!adminOtpMatches(input.purpose, input.code, challenge.codeDigest)) {
+          const attempts = challenge.attempts + 1;
+          await tx.adminOtp.updateMany({
+            where: { purpose: input.purpose, codeDigest: challenge.codeDigest, consumedAt: null, expiresAt: { gt: now }, attempts: { lt: 5 } },
+            data: { attempts: { increment: 1 }, ...(attempts >= 5 ? { consumedAt: now } : {}) },
+          });
+          return false;
+        }
+
+        const claimed = await tx.adminOtp.updateMany({
           where: { purpose: input.purpose, codeDigest: challenge.codeDigest, consumedAt: null, expiresAt: { gt: now }, attempts: { lt: 5 } },
-          data: { attempts: { increment: 1 }, ...(attempts >= 5 ? { consumedAt: now } : {}) },
+          data: { consumedAt: now },
         });
-        return false;
-      }
+        if (claimed.count !== 1) return false;
 
-      const claimed = await tx.adminOtp.updateMany({
-        where: { purpose: input.purpose, codeDigest: challenge.codeDigest, consumedAt: null, expiresAt: { gt: now }, attempts: { lt: 5 } },
-        data: { consumedAt: now },
-      });
-      if (claimed.count !== 1) return false;
-
-      const account = await tx.adminAccount.findUnique({ where: { id: "primary" }, select: { id: true } });
-      if (input.purpose === "activation") {
-        if (account) return false;
-        await tx.adminAccount.create({ data: { id: "primary", passwordDigest } });
-      } else {
-        if (!account) return false;
-        await tx.adminAccount.update({ where: { id: "primary" }, data: { passwordDigest } });
-      }
-      return true;
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-  } catch (error) {
-    if (isCredentialConflict(error)) return false;
-    throw error;
+        const account = await tx.adminAccount.findUnique({ where: { id: "primary" }, select: { id: true } });
+        if (input.purpose === "activation") {
+          if (account) return false;
+          await tx.adminAccount.create({ data: { id: "primary", passwordDigest } });
+        } else {
+          if (!account) return false;
+          await tx.adminAccount.update({ where: { id: "primary" }, data: { passwordDigest } });
+        }
+        return true;
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (error) {
+      if (hasPrismaCode(error, "P2002")) return false;
+      if (hasPrismaCode(error, "P2034") && attempt < 2) continue;
+      throw error;
+    }
   }
+  return false;
 }
