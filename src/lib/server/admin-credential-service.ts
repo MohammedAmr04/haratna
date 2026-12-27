@@ -100,6 +100,9 @@ export async function completeAdminOtp(input: { purpose: AdminOtpPurpose; code: 
     } catch (error) {
       if (hasPrismaCode(error, "P2002")) return false;
       if (hasPrismaCode(error, "P2034") && attempt < 2) continue;
+      const errorName = error instanceof Error ? error.name : "UnknownError";
+      const errorCode = typeof error === "object" && error !== null && "code" in error ? String(error.code) : "none";
+      console.error(`Admin OTP completion failed (${errorName}, ${errorCode})`);
       throw error;
     }
   }
