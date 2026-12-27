@@ -12,6 +12,8 @@ PostgreSQL + Prisma. Use UUIDs for entities, UTC timestamps, database-generated 
 | IdempotencyRecord | scope, requestKey, requestDigest, resourceId nullable, expiresAt; unique(scope, requestKey) |
 | ProductConfig | singleton/season ID, unlockAt nullable (UTC), updatedAt |
 | RateLimitBucket | hashed identifier, purpose, windowStart, count, expiresAt (if DB-backed rate limiting) |
+| AdminAccount | one singleton row containing a salted scrypt password digest and timestamps; no plaintext email or password |
+| AdminOtp | one row per activation/reset purpose containing an HMAC code digest, expiry, attempts, consumption timestamp, and creation time |
 
 Street 1:N decoration, session, email tokens.
 Street personalization stays on the Street row so public links show the saved appearance. Zod allowlists values at the owner API boundary; the migration supplies defaults for existing streets. Updates touch only these five fields and never touch Decoration rows.

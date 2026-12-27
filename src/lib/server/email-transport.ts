@@ -2,9 +2,9 @@ import "server-only";
 import nodemailer from "nodemailer";
 import { getApplicationOrigin, getServerEnv } from "./env";
 import type { Locale } from "../i18n";
-import { oneTimeEmailContent } from "./email-content";
+import { adminOtpEmailContent, oneTimeEmailContent } from "./email-content";
 
-export type MockEmail = { to: string; subject: string; url: string };
+export type MockEmail = { to: string; subject: string; url: string; text?: string };
 
 const mockMailbox: MockEmail[] = [];
 
@@ -38,6 +38,36 @@ export async function sendOneTimeLinkEmail(input: {
   const transporter = nodemailer.createTransport({
     service: "gmail",
     auth: { user: env.GMAIL_USER, pass: env.GMAIL_APP_PASSWORD },
+    connectionTimeout: 5_000,
+    greetingTimeout: 5_000,
+    socketTimeout: 8_000,
   });
   await transporter.sendMail({ from: env.EMAIL_FROM, to: input.to, subject, text: body });
+}
+
+export async function sendAdminOtpEmail(input: {
+  purpose: "activation" | "reset";
+  code: string;
+  locale?: Locale;
+}): Promise<void> {
+  const env = getServerEnv();
+  if (!env.GMAIL_USER) throw new Error("Admin email is not configured.");
+  const { subject, body } = adminOtpEmailContent({ ...input, locale: input.locale ?? "ar-EG" });
+
+  if (process.env.NODE_ENV !== "production" && env.EMAIL_TRANSPORT !== "gmail") {
+    mockMailbox.push({ to: env.GMAIL_USER, subject, url: "", text: body });
+    return;
+  }
+  if (env.EMAIL_TRANSPORT !== "gmail" || !env.GMAIL_APP_PASSWORD || !env.EMAIL_FROM) {
+    throw new Error("Email transport is not configured.");
+  }
+
+  const transporter = nodemailer.createTransport({
+    service: "gmail",
+    auth: { user: env.GMAIL_USER, pass: env.GMAIL_APP_PASSWORD },
+    connectionTimeout: 5_000,
+    greetingTimeout: 5_000,
+    socketTimeout: 8_000,
+  });
+  await transporter.sendMail({ from: env.EMAIL_FROM, to: env.GMAIL_USER, subject, text: body });
 }

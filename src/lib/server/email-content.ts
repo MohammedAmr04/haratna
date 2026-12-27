@@ -13,3 +13,16 @@ export function oneTimeEmailContent(input: {
   const body = messageFor(input.locale, input.purpose === "verify" ? "email-verify-body" : "email-recover-body").replace("{url}", link.toString());
   return { url: link.toString(), subject, body };
 }
+
+export function adminOtpEmailContent(input: {
+  locale: Locale;
+  purpose: "activation" | "reset";
+  code: string;
+}): { subject: string; body: string } {
+  const activation = input.purpose === "activation";
+  const subject = messageFor(input.locale, activation ? "admin-activation-email-subject" : "admin-reset-email-subject");
+  const body = messageFor(input.locale, activation ? "admin-activation-email-body" : "admin-reset-email-body")
+    .replace("{code}", input.code)
+    .replace("{minutes}", "10");
+  return { subject, body };
+}

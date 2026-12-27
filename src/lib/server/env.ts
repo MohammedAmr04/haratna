@@ -7,7 +7,6 @@ const serverEnvSchema = z.object({
   ACCESS_CODE_PEPPER: z.string().min(32),
   SESSION_TOKEN_PEPPER: z.string().min(32),
   RATE_LIMIT_PEPPER: z.string().min(32),
-  ADMIN_DASHBOARD_SECRET: z.preprocess((value) => value === "" ? undefined : value, z.string().min(32).max(256).optional()),
   APP_ORIGIN: z.preprocess((value) => value === "" ? undefined : value, z.string().url().optional()),
   HARATNA_API_ORIGIN: z.preprocess((value) => value === "" ? undefined : value, z.string().url().optional()),
 }).and(emailConfigSchema);

@@ -1,5 +1,7 @@
 # Admin Analytics and Branding Implementation Plan
 
+> Historical implementation record. The dedicated secret login described here was superseded by `docs/superpowers/specs/2026-12-27-admin-email-otp-design.md`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Add a private, read-only owner analytics dashboard with aggregate metrics and replace the current Haratna mark with a compact original vector logo.
@@ -117,5 +119,5 @@
 ## Execution Notes
 
 - This plan intentionally adds no automated tests or production credentials. Do not run tests as part of this plan.
-- The new dashboard is not usable in production until the operator configures `ADMIN_DASHBOARD_SECRET` on the VPS. Secret setup and production deployment require the separate release approval and runbook flow; do not print or commit the secret.
+- Historical deployment note: this dashboard originally required `ADMIN_DASHBOARD_SECRET`. That setup was superseded by the Gmail-bound first activation and password-reset flow in `docs/superpowers/specs/2026-12-27-admin-email-otp-design.md`; do not follow the old secret setup instruction.
 - Do not perform a public deployment, change server environment, or access production database contents without explicit approval.
