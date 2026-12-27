@@ -30,32 +30,149 @@ APP_ORIGIN=https://haratna.vercel.app npm run build
 
 ## Hostinger API build and release
 
-The API directory on the VPS is a release directory, not a Git checkout. The VPS uses Node `v22.17.0` at `/usr/local/bin/haratna-node`; npm is not installed globally. The custom Node path itself makes Turbopack fail with “webpack loader path ... is outside configured roots.” For each release:
+**Read this section before every production deploy.** The API directory on the VPS is a release directory, not a Git checkout. The VPS uses Node `v22.17.0` at `/usr/local/bin/haratna-node`; npm is not installed globally. The SSH host is `root@72.60.91.70`, using `/home/brazilyy/.ssh/id_ed25519_tolido_hostinger`. The SSH config alias `toldio` does not exist; use the explicit host and identity below. Never copy `.env` files or `node_modules` from a workstation.
 
-1. Create a new directory under `/opt/haratna/releases/<short-sha>` and stream the tracked commit with `git archive <commit> | ssh toldio 'tar -xf - -C /opt/haratna/releases/<short-sha>'`. Do not copy `.env` files or `node_modules` from a workstation.
-2. In that release only, install npm CLI `11.20.0` under `.tools/npm` and make a **copy** of `/usr/local/bin/haratna-node` at `.tools/bin/node`. A symlink still resolves to `/usr/local/bin/haratna-node` and triggers the Turbopack error.
-3. Load `/etc/haratna/haratna.env` in the root SSH session without printing it. Run `npm ci` with the working directory set to the release directory, `PATH` beginning with `<release>/.tools/bin`, and an npm cache inside the release. Running `npm ci` from `/root` fails because it cannot find the release lockfile.
-4. Build by invoking the release-local Node binary directly (do not use `npm run build` with the system wrapper):
+### 1. Confirm and package the merged commit
 
-   ```bash
-   cd /opt/haratna/releases/<short-sha>
-   ./.tools/bin/node node_modules/prisma/build/index.js generate
-   ./.tools/bin/node node_modules/next/dist/bin/next build
-   ```
+Run from the repository containing the fetched `origin/main` branch. Pin the exact merged commit once, then derive the release directory name from it:
 
-   Preserve only the needed environment variables (`DATABASE_URL`, `APP_ORIGIN`, `PATH`, `NEXT_TELEMETRY_DISABLED=1`) when running as `haratna`. The release build should list the expected API routes, including `/api/me/street`.
-5. Check `prisma migrate status`. Before applying a pending migration, create and verify a custom-format backup. The database URL contains Prisma's `schema` query, which `pg_dump` does not accept; strip the query for the dump command without printing the URL:
+```bash
+git fetch origin main
+COMMIT=$(git rev-parse origin/main)
+git show --no-patch --oneline "$COMMIT"
+REL=${COMMIT:0:7}
+git archive "$COMMIT" | ssh -i /home/brazilyy/.ssh/id_ed25519_tolido_hostinger -o BatchMode=yes root@72.60.91.70 \
+  "mkdir -p /opt/haratna/releases/$REL && tar -xf - -C /opt/haratna/releases/$REL"
+```
 
-   ```bash
-   pg_dump --format=custom --no-owner --no-acl --file="$BACKUP_FILE" "${DATABASE_URL%%\?*}"
-   pg_restore --list "$BACKUP_FILE" >/dev/null
-   ```
+Do not deploy a feature branch or an unmerged commit. Check that the SHA displayed by `git log` is the PR merge commit before continuing.
 
-6. Apply only reviewed additive migrations with `prisma migrate deploy`, then run `prisma migrate status` again. Never run `prisma migrate dev` against the live database.
-7. Stop `haratna.service`, move `/opt/haratna/app` into `/opt/haratna/backups/app-before-<sha>`, move the built release to `/opt/haratna/app`, and start the service. Keep the previous directory and database backup for rollback.
-8. Verify `systemctl is-active haratna.service` and `curl -i http://127.0.0.1:3011/api/me/street`. An unauthenticated `401` is expected and proves the API route is live. If startup or the health check fails, move the failed app aside, restore the previous app directory and restart.
+### 2. Prepare the isolated release toolchain
 
-For Vercel, verify the linked target first with `vercel project inspect --non-interactive`. After merging the PR, use `vercel list --environment production --json -n 5` and confirm the `current` deployment is `READY` and matches the merge commit. Then check `/`, `/create`, `/en`, `/admin`, and `/en/admin` on `https://haratna.vercel.app`; expected statuses are `200`. The VPS API release must contain `/api/admin/session`, `/api/admin/credential/status`, `/api/admin/credential/otp`, `/api/admin/credential/complete`, and `/api/admin/metrics`; unauthenticated metrics must return `401`. Before migration, back up the production database and apply only the reviewed additive migration. To verify email delivery, request one activation OTP through the dashboard and let the owner confirm delivery in the configured Gmail inbox; never print or capture the OTP in logs.
+Run over SSH. Use a new release directory for each SHA:
+
+```bash
+ssh -i /home/brazilyy/.ssh/id_ed25519_tolido_hostinger -o BatchMode=yes root@72.60.91.70
+# Replace this example with the SHA printed in step 1 for this release.
+REL=218e345
+cd /opt/haratna/releases/$REL
+mkdir -p .tools/npm .tools/bin .npm-cache
+curl -fsSL https://registry.npmjs.org/npm/-/npm-11.20.0.tgz | tar -xz -C .tools/npm --strip-components=1
+cp /usr/local/bin/haratna-node .tools/bin/node
+chown -R haratna:haratna /opt/haratna/releases/$REL
+```
+
+The copy at `.tools/bin/node` is required. Do not replace it with a symlink: Turbopack resolves the custom system Node path and fails with a loader path outside its configured roots.
+
+### 3. Install dependencies and build
+
+In the same root SSH session, load the production environment without printing it, then run npm and the build as `haratna` from the release directory. Do not run Prisma or Next.js through the system Node wrapper.
+
+```bash
+set -a
+. /etc/haratna/haratna.env
+set +a
+# Replace this example with the SHA printed in step 1 for this release.
+REL=218e345
+cd /opt/haratna/releases/$REL
+REL_DIR=/opt/haratna/releases/$REL
+sudo -u haratna env DATABASE_URL="$DATABASE_URL" APP_ORIGIN="$APP_ORIGIN" \
+  PATH="$REL_DIR/.tools/bin:/usr/bin:/bin" \
+  NPM_CONFIG_CACHE="$REL_DIR/.npm-cache" NEXT_TELEMETRY_DISABLED=1 \
+  "$REL_DIR/.tools/bin/node" "$REL_DIR/.tools/npm/bin/npm-cli.js" ci
+sudo -u haratna env DATABASE_URL="$DATABASE_URL" APP_ORIGIN="$APP_ORIGIN" \
+  PATH="$REL_DIR/.tools/bin:/usr/bin:/bin" NEXT_TELEMETRY_DISABLED=1 \
+  "$REL_DIR/.tools/bin/node" node_modules/prisma/build/index.js generate
+sudo -u haratna env DATABASE_URL="$DATABASE_URL" APP_ORIGIN="$APP_ORIGIN" \
+  PATH="$REL_DIR/.tools/bin:/usr/bin:/bin" NEXT_TELEMETRY_DISABLED=1 \
+  "$REL_DIR/.tools/bin/node" node_modules/next/dist/bin/next build
+```
+
+The build must complete and list the expected API routes, including `/api/me/street` and all `/api/admin/*` routes, before deployment.
+
+### 4. Back up and apply database migrations
+
+Check migration status and review exactly which migration is pending. Prisma exits nonzero when a migration is pending, so read its output before deciding whether to continue. If there is no migration, skip the backup and migration commands. Never run `prisma migrate dev` on production.
+
+```bash
+sudo -u haratna env DATABASE_URL="$DATABASE_URL" APP_ORIGIN="$APP_ORIGIN" \
+  PATH="$REL_DIR/.tools/bin:/usr/bin:/bin" NEXT_TELEMETRY_DISABLED=1 \
+  "$REL_DIR/.tools/bin/node" node_modules/prisma/build/index.js migrate status
+```
+
+For each pending migration, create a unique custom-format backup before applying it. Keep the URL private; remove Prisma's query string only for `pg_dump` because PostgreSQL's dump tool does not accept that query:
+
+```bash
+BACKUP_FILE="/opt/haratna/backups/haratna-before-${REL}.dump"
+pg_dump --format=custom --no-owner --no-acl --file="$BACKUP_FILE" "${DATABASE_URL%%\?*}"
+pg_restore --list "$BACKUP_FILE" >/dev/null
+chmod 600 "$BACKUP_FILE"
+```
+
+Apply only reviewed additive migrations, then confirm the database is up to date:
+
+```bash
+sudo -u haratna env DATABASE_URL="$DATABASE_URL" APP_ORIGIN="$APP_ORIGIN" \
+  PATH="$REL_DIR/.tools/bin:/usr/bin:/bin" NEXT_TELEMETRY_DISABLED=1 \
+  "$REL_DIR/.tools/bin/node" node_modules/prisma/build/index.js migrate deploy
+sudo -u haratna env DATABASE_URL="$DATABASE_URL" APP_ORIGIN="$APP_ORIGIN" \
+  PATH="$REL_DIR/.tools/bin:/usr/bin:/bin" NEXT_TELEMETRY_DISABLED=1 \
+  "$REL_DIR/.tools/bin/node" node_modules/prisma/build/index.js migrate status
+```
+
+### 5. Switch the API release and verify it
+
+Keep the old app directory for rollback. Set `REL` to the release SHA in this SSH session:
+
+```bash
+REL=218e345
+systemctl stop haratna.service
+mv /opt/haratna/app /opt/haratna/backups/app-before-$REL
+mv /opt/haratna/releases/$REL /opt/haratna/app
+systemctl start haratna.service
+systemctl is-active haratna.service
+```
+
+Wait for Next.js to finish starting, then check the unauthenticated endpoint. A `401` is expected and confirms that the route is live:
+
+```bash
+curl -i http://127.0.0.1:3011/api/me/street
+```
+
+Also check that `GET /api/admin/credential/status` returns `200`, and that unauthenticated `GET /api/admin/metrics` returns `401`:
+
+```bash
+curl -sS -o /dev/null -w 'credential status: %{http_code}\n' http://127.0.0.1:3011/api/admin/credential/status
+curl -sS -o /dev/null -w 'admin metrics: %{http_code}\n' http://127.0.0.1:3011/api/admin/metrics
+```
+
+If the service does not start or health checks fail, roll back the app directory immediately:
+
+```bash
+REL=218e345
+systemctl stop haratna.service
+mv /opt/haratna/app /opt/haratna/backups/app-failed-$REL
+mv /opt/haratna/backups/app-before-$REL /opt/haratna/app
+systemctl start haratna.service
+systemctl is-active haratna.service
+```
+
+The database backup is for recovery only. Never restore or overwrite production automatically. App rollback is safe for an additive migration only when the previous app remains schema-compatible.
+
+### 6. Verify Vercel and the public site
+
+Use the linked repository checkout for Vercel commands; isolated Git worktrees may not contain `.vercel` project linkage. Vercel deploys automatically from GitHub `main` after PR merge. Do not run an extra manual deployment unless the normal Git deployment failed and the owner approved recovery.
+
+```bash
+vercel project inspect --non-interactive
+vercel list --environment production --json -n 5
+for path in / /create /en /admin /en/admin; do
+  printf '%s ' "$path"
+  curl -sS -o /dev/null -w '%{http_code}\n' "https://haratna.vercel.app$path"
+done
+```
+
+Confirm the current production deployment is `READY` and its Git SHA matches the merged commit. Then check `/`, `/create`, `/en`, `/admin`, and `/en/admin` on `https://haratna.vercel.app`; each should return `200`. The `/api/*` rewrite reaches the VPS, so verify API health only after the VPS release is active. To test email transport, ask the owner to request one OTP from the dashboard and confirm receipt in Gmail. Never print, capture or ask the owner to paste an OTP or password.
 
 ### Current release record
 
@@ -68,6 +185,8 @@ For Vercel, verify the linked target first with `vercel project inspect --non-in
 - PR #8 (admin email OTP) and PR #9 (Prisma advisory-lock scalar result) were merged. The `342e826` release is active on Vercel and the VPS.
 - Migration `20261227120000_admin_email_otp` is applied. Database backup: `/opt/haratna/backups/haratna-before-admin-email-otp-afa8582.dump`; previous app: `/opt/haratna/backups/app-before-342e826`.
 - Gmail SMTP accepted an activation OTP request after updating the server's Gmail app password from the private configuration. The owner still needs to confirm inbox delivery.
+- PR #13 set the admin password minimum to eight characters. PR #14 fixed the digest column length.
+- Current release commit `218e345` is active on Vercel and the VPS. Migration `20261227141000_admin_password_digest_length` is applied. Backup: `/opt/haratna/backups/haratna-before-admin-password-digest-0f7a715.dump`; previous app: `/opt/haratna/backups/app-before-218e345`.
 
 ## Migration procedure
 
