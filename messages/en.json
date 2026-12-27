@@ -9,7 +9,7 @@
     "admin-password-label": "Password",
     "admin-new-password-label": "Choose a new password",
     "admin-otp-label": "One-time code from your email",
-    "admin-password-rules": "Your password must be at least 12 characters.",
+    "admin-password-rules": "Your password must be at least 8 characters.",
     "admin-first-activation": "First time? Activate your account",
     "admin-forgot-password": "Forgot password?",
     "admin-back-to-login": "Back to sign in",

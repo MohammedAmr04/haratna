@@ -238,7 +238,7 @@ export function AdminDashboard() {
         <label htmlFor="admin-otp">{t("admin-otp-label")}</label>
         <input id="admin-otp" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} required dir="ltr" />
         <label htmlFor="admin-new-password">{t("admin-new-password-label")}</label>
-        <input id="admin-new-password" type="password" autoComplete="new-password" minLength={12} maxLength={256} value={password} onChange={(event) => setPassword(event.target.value)} required />
+        <input id="admin-new-password" type="password" autoComplete="new-password" minLength={8} maxLength={256} value={password} onChange={(event) => setPassword(event.target.value)} required />
         <p className="admin-intro">{t("admin-password-rules")}</p>
         <button className="primary-button" type="submit" disabled={pending}>{pending ? t("sending-cf7655") : t("admin-save-password")}</button>
         <button type="button" className="secondary-link" onClick={() => void requestOtp()} disabled={pending}>{t("admin-resend-otp")}</button>

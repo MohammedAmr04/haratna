@@ -9,7 +9,7 @@
     "admin-password-label": "كلمة المرور",
     "admin-new-password-label": "اختار كلمة مرور جديدة",
     "admin-otp-label": "كود التفعيل اللي وصلك على الإيميل",
-    "admin-password-rules": "كلمة المرور لازم تكون 12 حرف على الأقل.",
+    "admin-password-rules": "كلمة المرور لازم تكون 8 حروف أو أرقام على الأقل.",
     "admin-first-activation": "أول مرة؟ فعّل الحساب",
     "admin-forgot-password": "نسيت كلمة المرور؟",
     "admin-back-to-login": "الرجوع لتسجيل الدخول",

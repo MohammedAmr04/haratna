@@ -6,7 +6,7 @@ import { completeAdminOtp } from "@/lib/server/admin-credential-service";
 const requestSchema = z.object({
   purpose: z.enum(["activation", "reset"]),
   code: z.string().regex(/^\d{6}$/),
-  password: z.string().min(12).max(256),
+  password: z.string().min(8).max(256),
 }).strict();
 
 export async function POST(request: Request): Promise<Response> {
