@@ -12,7 +12,7 @@ PostgreSQL + Prisma. Use UUIDs for entities, UTC timestamps, database-generated 
 | IdempotencyRecord | scope, requestKey, requestDigest, resourceId nullable, expiresAt; unique(scope, requestKey) |
 | ProductConfig | singleton/season ID, unlockAt nullable (UTC), updatedAt |
 | RateLimitBucket | hashed identifier, purpose, windowStart, count, expiresAt (if DB-backed rate limiting) |
-| AdminAccount | one singleton row containing a salted scrypt password digest and timestamps; no plaintext email or password |
+| AdminAccount | one singleton row containing a salted scrypt password digest (161 characters) and timestamps; no plaintext email or password |
 | AdminOtp | one row per activation/reset purpose containing an HMAC code digest, expiry, attempts, consumption timestamp, and creation time |
 
 Street 1:N decoration, session, email tokens.
