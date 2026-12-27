@@ -1,5 +1,7 @@
 # Analytics and product learning
 
+The private admin dashboard reports aggregate counts derived from existing Street, Decoration, and email-verification records. Counts and daily activity describe rows that still exist; deleted decorations are not retained in the historical totals. It does not expose user-level data, message content, or analytics events. It cannot measure page visits or share clicks; those require the event tracking choices below and are not inferred from database counts.
+
 Goal: learn whether the creation → sharing → decoration → return loop works, not collect personal messages. Proposed P1 PostHog, Sentry for redacted technical errors. Enable only after privacy decisions and consent/notice review, disable autocapture/session replay initially. No third-party tools on access/recovery screens carrying secrets.
 
 ## Event taxonomy

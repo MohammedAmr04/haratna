@@ -50,3 +50,13 @@ For tapping ornaments, owner list or an owner-only message detail endpoint may l
 
 ## Time and sharing
 Use ISO UTC timestamps, serverNow to display countdown; client clock never unlocks server. Share canonical public URL only, no recovery or access credentials. New recovery links carry the opaque token in a URL fragment (not sent to the server); the client removes it from browser history before confirmation. Legacy query-token links are accepted for compatibility. Suppress referrer/logging; GET does not redeem.
+
+## Admin analytics endpoints
+| Method / path | Input | Success / behavior |
+|---|---|---|
+| GET /api/admin/session | signed admin cookie | 200 `{ authenticated }`; checks the cookie only and never queries analytics data |
+| POST /api/admin/session | `{ secret }` | same-origin, durable IP rate-limited; 200 `{ authenticated: true }` and a 30-minute admin cookie, 401 generic credential failure, or 503 when admin secret is not configured |
+| DELETE /api/admin/session | same-origin request | clears the admin cookie |
+| GET /api/admin/metrics?days=7\|30\|90 | signed admin cookie | aggregate street/decor counts, verified-email count/rate, unlock state/date and zero-filled daily street/decor series in `Africa/Cairo`; 401 without admin auth, 400 for an unsupported period |
+
+Admin metrics responses are `private, no-store` and contain no per-street or per-decoration records, message bodies, identities, emails, slugs, IDs, codes, sessions, or tokens. `verifiedEmailRate` divides verified addresses by streets with a recovery address; it is zero when the denominator is zero.
