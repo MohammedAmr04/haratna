@@ -11,7 +11,7 @@ Production has two targets:
 
 The live service reads secrets from `/etc/haratna/haratna.env`. `.env.example` is the complete tracked variable-name inventory and contains placeholders only. A private local snapshot is stored at `~/.config/haratna/.env` with mode `600`; it is outside the repository and is not auto-loaded by Next.js. Keep it private, do not print it, and refresh it only after an approved secret change. Vercel's environment variables remain managed in Vercel.
 
-The read-only admin dashboard uses the configured `GMAIL_USER` as its one fixed admin email. First activation and password reset send one-use OTPs through the existing Gmail SMTP configuration; the admin chooses a password, which is stored only as a salted scrypt digest. No `ADMIN_DASHBOARD_SECRET` is needed. Gmail transport must be configured in `/etc/haratna/haratna.env` before activation or reset can send a code.
+The read-only admin dashboard uses the configured `ADMIN_EMAIL` as its one fixed login and OTP destination. `GMAIL_USER`, `GMAIL_APP_PASSWORD`, and `EMAIL_FROM` configure the SMTP sender separately. First activation and password reset send one-use OTPs through that Gmail transport; the admin chooses a password, which is stored only as a salted scrypt digest. No `ADMIN_DASHBOARD_SECRET` is needed.
 
 ## Local build
 
@@ -65,6 +65,9 @@ For Vercel, verify the linked target first with `vercel project inspect --non-in
 - Database backup: `/opt/haratna/backups/haratna-before-v2-23e4669.dump`.
 - Previous app directory: `/opt/haratna/backups/app-before-v2-23e4669`.
 - Gmail SMTP authentication was verified without sending a message. The owner will run the actual message test.
+- PR #8 (admin email OTP) and PR #9 (Prisma advisory-lock scalar result) were merged. The `342e826` release is active on Vercel and the VPS.
+- Migration `20261227120000_admin_email_otp` is applied. Database backup: `/opt/haratna/backups/haratna-before-admin-email-otp-afa8582.dump`; previous app: `/opt/haratna/backups/app-before-342e826`.
+- Gmail SMTP accepted an activation OTP request after updating the server's Gmail app password from the private configuration. The owner still needs to confirm inbox delivery.
 
 ## Migration procedure
 
@@ -88,7 +91,7 @@ After the owner confirms the exact UTC instant, set both `RAMADAN_UNLOCK_AT` and
 
 ## Email and public sharing
 
-- Email recovery is optional. Production uses Gmail SMTP: `EMAIL_TRANSPORT=gmail`, `GMAIL_USER`, `GMAIL_APP_PASSWORD`, and matching `EMAIL_FROM` are stored only in `/etc/haratna/haratna.env`. `GMAIL_APP_PASSWORD` is a server secret and must not appear in Git or logs. Gmail SMTP authentication was verified; actual email delivery remains to be tested by the owner.
+- Email recovery is optional. Production uses Gmail SMTP: `EMAIL_TRANSPORT=gmail`, `GMAIL_USER`, `GMAIL_APP_PASSWORD`, and matching `EMAIL_FROM` are stored only in `/etc/haratna/haratna.env`. `ADMIN_EMAIL` is the fixed admin login and OTP destination; it may differ from the SMTP sender. `GMAIL_APP_PASSWORD` is a server secret and must not appear in Git or logs.
 - Public sharing uses `/s/{opaqueSlug}` in Arabic and `/en/s/{opaqueSlug}` in English. Localized generic Open Graph images and titles contain no message content or sender identity. Keep codes, tokens, messages, sender identities, and emails out of share URLs and previews. Public streets are `noindex` until an explicit owner privacy decision changes that policy.
 
 ### Bilingual SEO review gate (2026-12-26)

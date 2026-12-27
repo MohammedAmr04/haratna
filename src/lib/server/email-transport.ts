@@ -51,11 +51,12 @@ export async function sendAdminOtpEmail(input: {
   locale?: Locale;
 }): Promise<void> {
   const env = getServerEnv();
-  if (!env.GMAIL_USER) throw new Error("Admin email is not configured.");
+  const adminEmail = (env.ADMIN_EMAIL ?? env.GMAIL_USER)?.trim().toLowerCase();
+  if (!adminEmail) throw new Error("Admin email is not configured.");
   const { subject, body } = adminOtpEmailContent({ ...input, locale: input.locale ?? "ar-EG" });
 
   if (process.env.NODE_ENV !== "production" && env.EMAIL_TRANSPORT !== "gmail") {
-    mockMailbox.push({ to: env.GMAIL_USER, subject, url: "", text: body });
+    mockMailbox.push({ to: adminEmail, subject, url: "", text: body });
     return;
   }
   if (env.EMAIL_TRANSPORT !== "gmail" || !env.GMAIL_APP_PASSWORD || !env.EMAIL_FROM) {
@@ -69,5 +70,5 @@ export async function sendAdminOtpEmail(input: {
     greetingTimeout: 5_000,
     socketTimeout: 8_000,
   });
-  await transporter.sendMail({ from: env.EMAIL_FROM, to: env.GMAIL_USER, subject, text: body });
+  await transporter.sendMail({ from: env.EMAIL_FROM, to: adminEmail, subject, text: body });
 }

@@ -11,7 +11,7 @@
 **Spec:** `docs/superpowers/specs/2026-12-27-admin-email-otp-design.md`
 
 ## Global Constraints
-- The admin email is server-configured as `GMAIL_USER`; no client-chosen recovery address.
+- The admin email is server-configured as `ADMIN_EMAIL`; `GMAIL_USER` is used only as the SMTP sender account. Clients cannot choose the login or recovery address.
 - OTP lifetime is 10 minutes; five guesses maximum; one-use; durable rate limits; neutral acknowledgements.
 - Passwords use Node.js scrypt with a random per-password salt; plaintext passwords and OTPs are never persisted or logged.
 - Same-origin checks protect mutations. Admin cookie remains HttpOnly, SameSite=Strict, Secure in production, and 30 minutes.
