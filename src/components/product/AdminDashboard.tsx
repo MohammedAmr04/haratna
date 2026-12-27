@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 type Days = 7 | 30 | 90;
+type AdminOtpPurpose = "activation" | "reset";
 type DailyMetric = { day: string; count: number };
 type AdminMetrics = {
   totals: {
@@ -18,6 +19,7 @@ type AdminMetrics = {
   series: { streets: DailyMetric[]; decorations: DailyMetric[] };
 };
 
+type ApiFailure = { error?: { code?: string } };
 const periods: Days[] = [7, 30, 90];
 
 export function AdminDashboard() {
@@ -25,7 +27,11 @@ export function AdminDashboard() {
   const t = useTranslations("copy");
   const [sessionChecking, setSessionChecking] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
-  const [secret, setSecret] = useState("");
+  const [mode, setMode] = useState<"login" | AdminOtpPurpose>("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [otpRequested, setOtpRequested] = useState(false);
   const [pending, setPending] = useState(false);
   const [days, setDays] = useState<Days>(30);
   const [metrics, setMetrics] = useState<AdminMetrics | null>(null);
@@ -65,9 +71,20 @@ export function AdminDashboard() {
         return await response.json() as { data?: { authenticated?: boolean } };
       })
       .then((payload) => {
-        if (!current || !payload.data?.authenticated) return;
-        setAuthenticated(true);
-        void loadMetrics(30);
+        if (!current) return;
+        if (payload.data?.authenticated) {
+          setAuthenticated(true);
+          void loadMetrics(30);
+          return;
+        }
+        return fetch("/api/admin/credential/status", { cache: "no-store" })
+          .then(async (response) => {
+            if (!response.ok) throw new Error("Admin credential status unavailable");
+            return await response.json() as { data?: { activated?: boolean } };
+          })
+          .then((status) => {
+            if (current) setMode(status.data?.activated ? "login" : "activation");
+          });
       })
       .catch(() => { if (current) setMessage(t("admin-load-failed")); })
       .finally(() => { if (current) setSessionChecking(false); });
@@ -76,33 +93,89 @@ export function AdminDashboard() {
 
   const login = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!secret || pending) return;
+    if (!email || !password || pending) return;
     setPending(true);
     setMessage("");
     try {
       const response = await fetch("/api/admin/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ secret }),
+        body: JSON.stringify({ email, password }),
       });
-      setSecret("");
+      setPassword("");
       if (!response.ok) {
-        const payload = await response.json().catch(() => null) as { error?: { code?: string } } | null;
-        const code = payload?.error?.code;
-        const messageKey = code === "ADMIN_UNAVAILABLE"
-          ? "admin-not-configured"
-          : code === "RATE_LIMITED"
-            ? "admin-rate-limited"
-            : code === "INVALID_CREDENTIALS"
-              ? "admin-invalid-credential"
-              : "admin-load-failed";
-        setMessage(t(messageKey));
+        const payload = await response.json().catch(() => null) as ApiFailure | null;
+        const key = payload?.error?.code === "RATE_LIMITED"
+          ? "admin-rate-limited"
+          : payload?.error?.code === "ADMIN_UNAVAILABLE"
+            ? "admin-email-unavailable"
+            : "admin-invalid-credential";
+        setMessage(t(key));
         return;
       }
       setAuthenticated(true);
       await loadMetrics(days);
     } catch {
-      setSecret("");
+      setPassword("");
+      setMessage(t("admin-load-failed"));
+    } finally {
+      setPending(false);
+    }
+  };
+
+  const requestOtp = async () => {
+    if (pending) return;
+    setPending(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/admin/credential/otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept-Language": locale },
+        body: JSON.stringify({ purpose: mode }),
+      });
+      if (response.status === 429) {
+        setMessage(t("admin-rate-limited"));
+        return;
+      }
+      if (!response.ok) throw new Error("OTP request unavailable");
+      setOtpRequested(true);
+      setCode("");
+      setPassword("");
+      setMessage(t("admin-otp-sent"));
+    } catch {
+      setMessage(t("admin-email-unavailable"));
+    } finally {
+      setPending(false);
+    }
+  };
+
+  const completeOtp = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (pending) return;
+    setPending(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/admin/credential/complete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ purpose: mode, code, password }),
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null) as ApiFailure | null;
+        const key = payload?.error?.code === "RATE_LIMITED"
+          ? "admin-rate-limited"
+          : payload?.error?.code === "VALIDATION"
+            ? "admin-password-rules"
+            : "admin-otp-invalid";
+        setMessage(t(key));
+        return;
+      }
+      setMode("login");
+      setOtpRequested(false);
+      setCode("");
+      setPassword("");
+      setMessage(t(mode === "activation" ? "admin-activation-complete" : "admin-password-changed"));
+    } catch {
       setMessage(t("admin-load-failed"));
     } finally {
       setPending(false);
@@ -134,16 +207,41 @@ export function AdminDashboard() {
     return <section className="admin-surface admin-loading" role="status">{t("admin-checking-session")}</section>;
   }
 
-  if (!authenticated) {
+  if (!authenticated && mode === "login") {
     return <section className="admin-login-card">
       <p className="eyebrow">{t("admin-panel-kicker")}</p>
       <h1>{t("admin-login-title")}</h1>
       <p className="admin-intro">{t("admin-login-description")}</p>
       <form className="admin-login-form" onSubmit={(event) => void login(event)}>
-        <label htmlFor="admin-secret">{t("admin-secret-label")}</label>
-        <input id="admin-secret" type="password" autoComplete="current-password" value={secret} onChange={(event) => setSecret(event.target.value)} required maxLength={256} />
+        <label htmlFor="admin-email">{t("admin-email-label")}</label>
+        <input id="admin-email" type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required maxLength={320} dir="ltr" />
+        <label htmlFor="admin-password">{t("admin-password-label")}</label>
+        <input id="admin-password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required maxLength={256} />
         <button className="primary-button" type="submit" disabled={pending}>{pending ? t("sending-cf7655") : t("admin-login-action")}</button>
       </form>
+      <div className="admin-auth-links">
+        <button type="button" className="secondary-link" onClick={() => { setMode("reset"); setOtpRequested(false); setMessage(""); }}>{t("admin-forgot-password")}</button>
+      </div>
+      <p className="admin-feedback" role="status" aria-live="polite">{message}</p>
+    </section>;
+  }
+
+  if (!authenticated) {
+    const activation = mode === "activation";
+    return <section className="admin-login-card">
+      <p className="eyebrow">{t("admin-panel-kicker")}</p>
+      <h1>{t(activation ? "admin-activation-title" : "admin-reset-title")}</h1>
+      <p className="admin-intro">{t(activation ? "admin-activation-description" : "admin-reset-description")}</p>
+      {otpRequested ? <form className="admin-login-form" onSubmit={(event) => void completeOtp(event)}>
+        <label htmlFor="admin-otp">{t("admin-otp-label")}</label>
+        <input id="admin-otp" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} required dir="ltr" />
+        <label htmlFor="admin-new-password">{t("admin-new-password-label")}</label>
+        <input id="admin-new-password" type="password" autoComplete="new-password" minLength={12} maxLength={256} value={password} onChange={(event) => setPassword(event.target.value)} required />
+        <p className="admin-intro">{t("admin-password-rules")}</p>
+        <button className="primary-button" type="submit" disabled={pending}>{pending ? t("sending-cf7655") : t("admin-save-password")}</button>
+        <button type="button" className="secondary-link" onClick={() => void requestOtp()} disabled={pending}>{t("admin-resend-otp")}</button>
+      </form> : <button className="primary-button admin-request-otp" type="button" onClick={() => void requestOtp()} disabled={pending}>{pending ? t("sending-cf7655") : t(activation ? "admin-send-activation-otp" : "admin-send-reset-otp")}</button>}
+      <button type="button" className="secondary-link admin-back-login" onClick={() => { setMode("login"); setOtpRequested(false); setPassword(""); setCode(""); setMessage(""); }}>{t("admin-back-to-login")}</button>
       <p className="admin-feedback" role="status" aria-live="polite">{message}</p>
     </section>;
   }
@@ -205,15 +303,15 @@ function ActivityChart({ title, data, locale, number, emptyLabel, scrollHint }: 
     <h3>{title}</h3>
     {data.every((item) => item.count === 0) ? <p className="admin-chart-empty">{emptyLabel}</p> : <div className="admin-chart-scroll" role="region" tabIndex={0} aria-label={`${title}. ${scrollHint}`}>
       <div className="admin-chart" role="img" aria-label={`${title}. ${chartDescription}`} style={{ minWidth: `${Math.max(280, data.length * 30)}px` }}>
-      {data.map((item, index) => {
-        const showLabel = data.length <= 14 || index === 0 || index === data.length - 1 || index % Math.ceil(data.length / 8) === 0;
-        const height = item.count === 0 ? 3 : Math.max(7, Math.round((item.count / max) * 100));
-        return <div className="admin-chart-column" key={item.day} title={`${dateLabel(item.day)}: ${number.format(item.count)}`}>
-          <span className="admin-chart-value" aria-hidden="true">{item.count && showLabel ? number.format(item.count) : ""}</span>
-          <span className={`admin-chart-bar ${item.count ? "has-value" : ""}`} style={{ height: `${height}%` }} aria-hidden="true" />
-          <time dateTime={item.day} aria-hidden="true">{showLabel ? dateLabel(item.day) : ""}</time>
-        </div>;
-      })}
+        {data.map((item, index) => {
+          const showLabel = data.length <= 14 || index === 0 || index === data.length - 1 || index % Math.ceil(data.length / 8) === 0;
+          const height = item.count === 0 ? 3 : Math.max(7, Math.round((item.count / max) * 100));
+          return <div className="admin-chart-column" key={item.day} title={`${dateLabel(item.day)}: ${number.format(item.count)}`}>
+            <span className="admin-chart-value" aria-hidden="true">{item.count && showLabel ? number.format(item.count) : ""}</span>
+            <span className={`admin-chart-bar ${item.count ? "has-value" : ""}`} style={{ height: `${height}%` }} aria-hidden="true" />
+            <time dateTime={item.day} aria-hidden="true">{showLabel ? dateLabel(item.day) : ""}</time>
+          </div>;
+        })}
       </div>
     </div>}
   </article>;

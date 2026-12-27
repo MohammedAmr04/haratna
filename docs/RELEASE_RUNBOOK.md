@@ -11,7 +11,7 @@ Production has two targets:
 
 The live service reads secrets from `/etc/haratna/haratna.env`. `.env.example` is the complete tracked variable-name inventory and contains placeholders only. A private local snapshot is stored at `~/.config/haratna/.env` with mode `600`; it is outside the repository and is not auto-loaded by Next.js. Keep it private, do not print it, and refresh it only after an approved secret change. Vercel's environment variables remain managed in Vercel.
 
-The read-only admin dashboard requires `ADMIN_DASHBOARD_SECRET` on the VPS API only. Use a random secret of 32–256 characters, keep it out of Vercel and Git, and do not print it in terminal output. Without this variable, `/admin` remains available as a sign-in page but admin login returns unavailable and aggregate data stays protected. Setting the production secret or deploying this feature is a separately approved release action.
+The read-only admin dashboard uses the configured `GMAIL_USER` as its one fixed admin email. First activation and password reset send one-use OTPs through the existing Gmail SMTP configuration; the admin chooses a password, which is stored only as a salted scrypt digest. No `ADMIN_DASHBOARD_SECRET` is needed. Gmail transport must be configured in `/etc/haratna/haratna.env` before activation or reset can send a code.
 
 ## Local build
 
@@ -55,7 +55,7 @@ The API directory on the VPS is a release directory, not a Git checkout. The VPS
 7. Stop `haratna.service`, move `/opt/haratna/app` into `/opt/haratna/backups/app-before-<sha>`, move the built release to `/opt/haratna/app`, and start the service. Keep the previous directory and database backup for rollback.
 8. Verify `systemctl is-active haratna.service` and `curl -i http://127.0.0.1:3011/api/me/street`. An unauthenticated `401` is expected and proves the API route is live. If startup or the health check fails, move the failed app aside, restore the previous app directory and restart.
 
-For Vercel, verify the linked target first with `vercel project inspect --non-interactive`. After merging the PR, use `vercel list --environment production --json -n 5` and confirm the `current` deployment is `READY` and matches the merge commit. Then check `/`, `/create`, `/en`, and `/api/me/street` on `https://haratna.vercel.app`; expected statuses are `200`, `200`, `200`, and `401` respectively. The admin web/API changes also require the `/admin`, `/en/admin`, `/api/admin/session` and `/api/admin/metrics` routes in the release build. The metrics endpoint must return `401` without the admin cookie; configure the approved VPS secret separately before trying admin sign-in.
+For Vercel, verify the linked target first with `vercel project inspect --non-interactive`. After merging the PR, use `vercel list --environment production --json -n 5` and confirm the `current` deployment is `READY` and matches the merge commit. Then check `/`, `/create`, `/en`, `/admin`, and `/en/admin` on `https://haratna.vercel.app`; expected statuses are `200`. The VPS API release must contain `/api/admin/session`, `/api/admin/credential/status`, `/api/admin/credential/otp`, `/api/admin/credential/complete`, and `/api/admin/metrics`; unauthenticated metrics must return `401`. Before migration, back up the production database and apply only the reviewed additive migration. To verify email delivery, request one activation OTP through the dashboard and let the owner confirm delivery in the configured Gmail inbox; never print or capture the OTP in logs.
 
 ### Current release record
 

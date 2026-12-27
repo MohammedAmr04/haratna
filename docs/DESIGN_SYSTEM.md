@@ -49,6 +49,8 @@ Accept the public slug (or a pasted street link) and private access code. Keep t
 ### Admin analytics
 Private, read-only dashboard with four summary cards and two daily activity charts. It shows total streets, total decorations, recovery-email verification as aggregate counts/rate, and the message unlock status/date. Provide 7-, 30- and 90-day filters. Never show messages or individual user data. Use the same Arabic-first layout and provide English parity.
 
+Admin sign-in uses the configured Gmail address, with a first-activation and password-reset OTP flow. Keep the code and password fields keyboard accessible, localize loading/error/success states, and never display the full recovery email address.
+
 ## Behavior & accessibility
 - Arabic uses `ar-EG` and RTL; English uses `en` and LTR. Translate every visible state and accessible label. Preserve entered names/messages with automatic text direction. The header language switch keeps the current page and public street; warn before discarding an unsent draft or one-time code.
 - Mobile 320–430px first; tablet/desktop use larger canvas and centered constrained panels. Keep scene aspect/height reserved, avoid layout shifts.

@@ -7,7 +7,7 @@ const daysSchema = z.enum(["7", "30", "90"]);
 
 export async function GET(request: Request): Promise<Response> {
   try {
-    if (!isAdminRequest(request)) return apiError("UNAUTHORIZED", "سجل دخول الأدمن الأول.", 401);
+    if (!await isAdminRequest(request)) return apiError("UNAUTHORIZED", "سجل دخول الأدمن الأول.", 401);
     const value = new URL(request.url).searchParams.get("days");
     const parsed = daysSchema.safeParse(value);
     if (!parsed.success) return apiError("VALIDATION", "اختار مدة 7 أو 30 أو 90 يوم.", 400);

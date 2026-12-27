@@ -32,7 +32,7 @@ Give the product owner a private dashboard for understanding how Haratna is grow
 - Two small charts show streets created per day and decorations added per day. Period selection is 7, 30, or 90 days; daily boundaries use `Africa/Cairo`; empty periods show a clear zero state.
 - The response contains aggregates only. Do not return or render message bodies, sender/owner names, email addresses, slugs, row identifiers, access-code digests, session tokens/digests, recovery token data, rate-limit identifiers, or idempotency keys.
 - Counts and charts must be computed in bounded database aggregate/group-by queries and returned with `Cache-Control: no-store`.
-- `/admin` and `/en/admin` require a separate admin login. The API validates a dedicated server-only `ADMIN_DASHBOARD_SECRET`; successful login establishes a short-lived HttpOnly, Secure-in-production, SameSite=Strict admin cookie. Owner sessions never grant admin access. Login attempts are rate-limited; auth failure is generic. If the secret is unset, admin access is unavailable rather than open.
+- The original shared-secret login in this design was superseded by the Gmail-bound activation and password-reset flow in `2026-12-27-admin-email-otp-design.md`. The current admin identity uses `GMAIL_USER`, and admin cookies are invalidated when its password changes.
 - The credential is not added to Git, a client bundle, an analytics event, or a URL. Production secret setup is an operator action documented in the release runbook; it is not part of code deployment without explicit release approval.
 - The dashboard is excluded from indexing and must not prefetch aggregate APIs when unauthenticated.
 
