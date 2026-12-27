@@ -1,7 +1,7 @@
 # Admin email activation and recovery
 
 ## Approved behavior
-- Haratna has one admin identity. Its email address is the server-configured `GMAIL_USER`; clients cannot choose or change the delivery address.
+- Haratna has one admin identity. Its email address is the server-configured `ADMIN_EMAIL`; clients cannot choose or change the login or OTP delivery address. The existing `GMAIL_USER` remains the SMTP sender account.
 - First activation sends a short-lived one-use numeric OTP to that address. The admin chooses a password after proving inbox access.
 - Later sign-in uses the configured email and password. A password reset sends another OTP to the same address and only then replaces the password.
 - Store only a salted password digest and an HMAC digest of each OTP. OTPs expire after 10 minutes, allow at most five guesses, and are invalidated after use or failed delivery.
