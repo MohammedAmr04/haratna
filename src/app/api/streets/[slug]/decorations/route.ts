@@ -1,11 +1,12 @@
 import { decorationSubmissionSchema } from "@/lib/validation/decorations";
 import { DecorationRateLimitError, submitDecoration } from "@/lib/server/decoration-service";
 import { apiError, apiResponse, clientIpKey, readJson, requestIdempotencyKey, sameOriginRequest } from "@/lib/server/http";
+import { isPublicSlug } from "@/lib/public-slug";
 
 export async function POST(request: Request, { params }: { params: Promise<{ slug: string }> }): Promise<Response> {
   if (!sameOriginRequest(request)) return apiError("FORBIDDEN", "الطلب مش مسموح.", 403);
   const { slug } = await params;
-  if (!/^[A-Za-z0-9_-]{20,36}$/.test(slug)) return apiError("NOT_FOUND", "الحارة مش موجودة.", 404);
+  if (!isPublicSlug(slug)) return apiError("NOT_FOUND", "الحارة مش موجودة.", 404);
   const input = await readJson(request, decorationSubmissionSchema);
   if (!input) return apiError("VALIDATION", "تحقق من بيانات الزينة والرسالة.", 400);
   const idempotencyKey = requestIdempotencyKey(request);
