@@ -6,6 +6,7 @@ import { backendApiUrl } from "@/lib/server/backend-api";
 import { localePath, type Locale } from "@/lib/i18n";
 import { buildPageMetadata, siteOrigin } from "@/lib/seo/metadata";
 import { messageFor } from "@/lib/i18n/messages";
+import { isPublicSlug } from "@/lib/public-slug";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export async function renderPublicStreetPage({ params, locale }: { params: Promise<{ slug: string }>; locale: Locale }) {
   const { slug } = await params;
-  if (!/^[A-Za-z0-9_-]{20,36}$/.test(slug)) notFound();
+  if (!isPublicSlug(slug)) notFound();
 
   let response: Response;
   try {

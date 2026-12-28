@@ -1,3 +1,4 @@
+import { isPublicSlug } from "../public-slug";
 import { z } from "zod";
 
 const emailSchema = z.string().trim().toLowerCase().email().max(320);
@@ -8,7 +9,7 @@ export const streetCreateRequestSchema = z.strictObject({
 });
 
 export const accessCodeRequestSchema = z.strictObject({
-  publicSlug: z.string().trim().regex(/^(?:[A-Za-z0-9_-]{12}|[A-Za-z0-9_-]{24})$/),
+  publicSlug: z.string().trim().refine(isPublicSlug),
   accessCode: z.string().trim().min(1).max(64),
 });
 
