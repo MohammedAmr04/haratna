@@ -53,7 +53,7 @@ export function ResponsiveDialog({
   }, []);
 
   return (
-      <div className={`dialog-backdrop ${backdropClassName}`} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onCloseRef.current(); }}>
+      <div className={`dialog-backdrop ${backdropClassName}`} role="presentation" onPointerDown={(event) => { if (event.target === event.currentTarget) onCloseRef.current(); }}>
       <section className={`message-dialog responsive-dialog ${className}`} ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="responsive-dialog-title" aria-describedby={description ? "responsive-dialog-description" : undefined}>
         <button className="dialog-close" type="button" ref={closeRef} onClick={onClose} aria-label={t("close-dialog-7b2902")}>×</button>
         <p className="dialog-kicker">{t("haratna-4e6388")}</p>

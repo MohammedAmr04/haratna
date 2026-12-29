@@ -14,6 +14,7 @@ import { defaultStreetCustomization, type StreetCustomization } from "@/lib/scen
 import type { Locale } from "@/lib/i18n";
 import { messageFor } from "@/lib/i18n/messages";
 import { scenePresentationForAspect } from "@/lib/scene/presentation";
+import { ornamentColor, ornamentScale } from "@/lib/scene/ornament-style";
 import { track } from "@/lib/analytics";
 
 type Props = { onOrnamentClick: (slotId: string) => void; onFallback: () => void; fullCapacity: boolean; ornaments?: (PublicDecoration & { openedAt?: Date | null })[]; customization?: StreetCustomization; locale: Locale };
@@ -114,7 +115,7 @@ function EgyptianHouse({ position, rotation = 0, width, height, depth, color, va
   );
 }
 
-function CrescentShape() {
+function CrescentShape({ color = "#ebbc67" }: { color?: string }) {
   const geometry = useMemo(() => {
     const shape = new THREE.Shape();
     shape.absarc(0, 0, 0.28, -Math.PI / 2, Math.PI * 1.5, false);
@@ -123,10 +124,10 @@ function CrescentShape() {
     shape.holes.push(cutout);
     return new THREE.ExtrudeGeometry(shape, { depth: 0.07, bevelEnabled: true, bevelSegments: 1, steps: 1, bevelSize: 0.025, bevelThickness: 0.025, curveSegments: 12 });
   }, []);
-  return <mesh geometry={geometry} rotation={[0, 0, -0.4]}><meshStandardMaterial color="#ebbc67" emissive="#ad7133" emissiveIntensity={0.2} roughness={0.55} /></mesh>;
+  return <mesh geometry={geometry} rotation={[0, 0, -0.4]}><meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.13} roughness={0.55} /></mesh>;
 }
 
-function StarShape() {
+function StarShape({ color = "#f2c76f" }: { color?: string }) {
   const geometry = useMemo(() => {
     const shape = new THREE.Shape();
     for (let i = 0; i < 10; i += 1) {
@@ -139,19 +140,19 @@ function StarShape() {
     shape.closePath();
     return new THREE.ExtrudeGeometry(shape, { depth: 0.045, bevelEnabled: true, bevelSegments: 1, bevelSize: 0.012, bevelThickness: 0.012 });
   }, []);
-  return <mesh geometry={geometry}><meshStandardMaterial color="#f2c76f" emissive="#ad7133" emissiveIntensity={0.2} roughness={0.5} /></mesh>;
+  return <mesh geometry={geometry}><meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.13} roughness={0.5} /></mesh>;
 }
 
-function Lantern() {
+function Lantern({ color = "#d89b4c" }: { color?: string }) {
   return <group>
-    <mesh position={[0, 0, 0]}><cylinderGeometry args={[0.095, 0.095, 0.19, 6]} /><meshStandardMaterial color="#d89b4c" metalness={0.26} roughness={0.52} emissive="#d07b34" emissiveIntensity={0.27} /></mesh>
+    <mesh position={[0, 0, 0]}><cylinderGeometry args={[0.095, 0.095, 0.19, 6]} /><meshStandardMaterial color={color} metalness={0.18} roughness={0.52} emissive={color} emissiveIntensity={0.12} /></mesh>
     <mesh position={[0, 0.13, 0]}><coneGeometry args={[0.09, 0.08, 6]} /><meshStandardMaterial color="#e9ba65" roughness={0.6} /></mesh>
     <mesh position={[0, -0.13, 0]} rotation={[Math.PI, 0, 0]}><coneGeometry args={[0.09, 0.08, 6]} /><meshStandardMaterial color="#e9ba65" roughness={0.6} /></mesh>
     <mesh position={[0, 0.22, 0]}><torusGeometry args={[0.048, 0.012, 5, 10, Math.PI]} /><meshStandardMaterial color="#e9ba65" roughness={0.6} /></mesh>
   </group>;
 }
 
-function Heart() {
+function Heart({ color = "#cc7162" }: { color?: string }) {
   const geometry = useMemo(() => {
     const shape = new THREE.Shape();
     shape.moveTo(0, -0.14);
@@ -159,35 +160,37 @@ function Heart() {
     shape.bezierCurveTo(0.18, 0.29, 0.3, 0.08, 0, -0.14);
     return new THREE.ExtrudeGeometry(shape, { depth: 0.04, bevelEnabled: true, bevelSegments: 1, bevelSize: 0.018, bevelThickness: 0.015 });
   }, []);
-  return <mesh geometry={geometry}><meshStandardMaterial color="#cc7162" roughness={0.72} /></mesh>;
+  return <mesh geometry={geometry}><meshStandardMaterial color={color} roughness={0.72} /></mesh>;
 }
 
-function Drum() {
+function Drum({ color = "#477f77" }: { color?: string }) {
   return <group rotation={[0, 0, Math.PI / 2]}>
-    <mesh><cylinderGeometry args={[0.11, 0.1, 0.25, 8]} /><meshStandardMaterial color="#477f77" roughness={0.74} /></mesh>
+    <mesh><cylinderGeometry args={[0.11, 0.1, 0.25, 8]} /><meshStandardMaterial color={color} roughness={0.74} /></mesh>
     <mesh position={[0, -0.13, 0]}><cylinderGeometry args={[0.105, 0.105, 0.025, 8]} /><meshStandardMaterial color="#ebd3a5" roughness={0.75} /></mesh>
     <mesh position={[0, 0.13, 0]}><cylinderGeometry args={[0.105, 0.105, 0.025, 8]} /><meshStandardMaterial color="#ebd3a5" roughness={0.75} /></mesh>
   </group>;
 }
 
-function Bunting() {
-  return <mesh rotation={[0, 0, Math.PI]}><coneGeometry args={[0.16, 0.25, 3]} /><meshStandardMaterial color="#d08050" roughness={0.86} side={THREE.DoubleSide} /></mesh>;
+function Bunting({ color = "#d08050" }: { color?: string }) {
+  return <mesh rotation={[0, 0, Math.PI]}><coneGeometry args={[0.16, 0.25, 3]} /><meshStandardMaterial color={color} roughness={0.86} side={THREE.DoubleSide} /></mesh>;
 }
 
 function Ornament({ type, color, onClick, onPointer, highlight = false }: { type: OrnamentType; color: string; onClick: (event: ThreeEvent<MouseEvent>) => void; onPointer: (event: ThreeEvent<PointerEvent>) => void; highlight?: boolean }) {
   const [hovered, setHovered] = useState(false);
-  return <group scale={hovered ? 1.12 : 1} onClick={onClick} onPointerOver={(event) => { setHovered(true); onPointer(event); }} onPointerOut={(event) => { setHovered(false); onPointer(event); }}>
-    {highlight && <mesh position={[0, -0.02, -0.015]}><torusGeometry args={[0.19, 0.018, 5, 16]} /><meshBasicMaterial color="#edbd68" transparent opacity={0.82} /></mesh>}
+  const displayColor = ornamentColor(color);
+  const scale = ornamentScale(type) * (hovered ? 1.08 : 1);
+  return <group scale={scale} onClick={onClick} onPointerOver={(event) => { setHovered(true); onPointer(event); }} onPointerOut={(event) => { setHovered(false); onPointer(event); }}>
+    {highlight && <mesh position={[0, -0.02, -0.015]}><torusGeometry args={[0.19, 0.018, 5, 16]} /><meshBasicMaterial color={displayColor} transparent opacity={0.82} /></mesh>}
     <mesh position={[0, 0.12, 0]}><cylinderGeometry args={[0.013, 0.013, 0.22, 5]} /><meshStandardMaterial color="#83654b" roughness={0.95} /></mesh>
-    <group position={[0, -0.015, 0]} scale={type === "bunting" ? [0.8, 0.8, 0.8] : [1, 1, 1]}>
-      {type === "lantern" && <Lantern />}
-      {type === "crescent" && <CrescentShape />}
-      {type === "star" && <StarShape />}
-      {type === "heart" && <Heart />}
-      {type === "drum" && <Drum />}
-      {type === "bunting" && <Bunting />}
+    <group position={[0, -0.015, 0]}>
+      {type === "lantern" && <Lantern color={displayColor} />}
+      {type === "crescent" && <CrescentShape color={displayColor} />}
+      {type === "star" && <StarShape color={displayColor} />}
+      {type === "heart" && <Heart color={displayColor} />}
+      {type === "drum" && <Drum color={displayColor} />}
+      {type === "bunting" && <Bunting color={displayColor} />}
     </group>
-    <mesh position={[0, -0.01, 0.03]}><sphereGeometry args={[0.2, 8, 6]} /><meshBasicMaterial color={color} transparent opacity={0} /></mesh>
+    <mesh position={[0, -0.01, 0.03]}><sphereGeometry args={[0.16, 8, 6]} /><meshBasicMaterial color={displayColor} transparent opacity={0} /></mesh>
   </group>;
 }
 
