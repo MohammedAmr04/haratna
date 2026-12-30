@@ -14,6 +14,7 @@ test("auth routes set server-only sessions and return a private-free public proj
   ]);
   const key = randomUUID();
   const ownerName = "سلمى";
+  const customization = { buildingPalette: "blue", atmosphere: "suhoor", facadeStyle: "mashrabiya", characterPreset: "none", characterColor: "gold" };
   const headers = {
     Origin: "http://localhost:3000",
     "Content-Type": "application/json",
@@ -23,7 +24,7 @@ test("auth routes set server-only sessions and return a private-free public proj
   const createResponse = await streetsRoute.POST(new Request("http://localhost:3000/api/streets", {
     method: "POST",
     headers,
-    body: JSON.stringify({ ownerName }),
+    body: JSON.stringify({ ownerName, customization }),
   }));
   assert.equal(createResponse.status, 201);
   assert.equal(createResponse.headers.get("Cache-Control"), "private, no-store, max-age=0");
@@ -35,7 +36,7 @@ test("auth routes set server-only sessions and return a private-free public proj
   assert.ok(createCookie?.includes("Path=/"));
   assert.ok(!createCookie?.includes(created.data.accessCode));
 
-  const replayResponse = await streetsRoute.POST(new Request("http://localhost:3000/api/streets", { method: "POST", headers, body: JSON.stringify({ ownerName }) }));
+  const replayResponse = await streetsRoute.POST(new Request("http://localhost:3000/api/streets", { method: "POST", headers, body: JSON.stringify({ ownerName, customization }) }));
   assert.equal(replayResponse.status, 409);
   const conflictResponse = await streetsRoute.POST(new Request("http://localhost:3000/api/streets", { method: "POST", headers, body: JSON.stringify({ ownerName: "تغيير" }) }));
   assert.equal(conflictResponse.status, 409);
@@ -49,6 +50,7 @@ test("auth routes set server-only sessions and return a private-free public proj
   assert.equal(publicResponse.headers.get("Cache-Control"), "private, no-store, max-age=0");
   const publicBody = await publicResponse.text();
   assert.ok(publicBody.includes(ownerName));
+  assert.ok(publicBody.includes('"buildingPalette":"blue"'));
   assert.ok(!publicBody.includes(created.data.accessCode));
   assert.ok(!publicBody.includes("sessionToken"));
   assert.ok(!publicBody.includes("email"));

@@ -1,6 +1,6 @@
 import "server-only";
 import type { PublicStreet } from "../demo/public-street";
-import { toPublicStreet, type PublicDecoration } from "../demo/public-street";
+import { toPublicStreet, type OwnerDecorationPreview, type PublicDecoration } from "../demo/public-street";
 import { getPrisma } from "./db";
 import { defaultStreetCustomization, streetCustomizationSchema, type StreetCustomization } from "../scene/customization";
 
@@ -45,6 +45,7 @@ export async function getOwnerStreetSummary(streetId: string): Promise<{
   publicSlug: string;
   ownerName: string;
   decorationCount: number;
+  decorations: OwnerDecorationPreview[];
   unlockAt: Date | null;
   serverNow: Date;
   emailVerified: boolean;
@@ -58,7 +59,10 @@ export async function getOwnerStreetSummary(streetId: string): Promise<{
       select: {
         publicSlug: true, ownerName: true, email: true, emailVerifiedAt: true,
         buildingPalette: true, atmosphere: true, facadeStyle: true, characterPreset: true, characterColor: true,
-        _count: { select: { decorations: true } },
+        decorations: {
+          select: { id: true, slotId: true, type: true, color: true, senderName: true, isAnonymous: true },
+          orderBy: { createdAt: "asc" },
+        },
       },
     }),
     getPrisma().productConfig.findUnique({ where: { id: "ramadan-default" }, select: { unlockAt: true } }),
@@ -68,7 +72,8 @@ export async function getOwnerStreetSummary(streetId: string): Promise<{
   return {
     publicSlug: street.publicSlug,
     ownerName: street.ownerName,
-    decorationCount: street._count.decorations,
+    decorationCount: street.decorations.length,
+    decorations: street.decorations,
     unlockAt,
     serverNow,
     emailVerified: Boolean(street.emailVerifiedAt),

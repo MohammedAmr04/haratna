@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { normalizeAccessCode, normalizePublicSlug, validateGuestDecoration, validateRecoveryEmail, validateStreetCreation } from "../src/lib/forms";
 import { addPublicDecoration, toPublicStreet } from "../src/lib/demo/public-street";
-import type { OrnamentType } from "../src/lib/scene/slots";
+import { sceneSlots, type OrnamentType } from "../src/lib/scene/slots";
 
 test("street creation trims Arabic names and accepts an omitted recovery email", () => {
   assert.deepEqual(validateStreetCreation({ ownerName: "  أمينة  ", email: "" }), {
@@ -97,13 +97,13 @@ test("a new public decoration receives the next free stable slot", () => {
 });
 
 test("a full street refuses another decoration without changing its current list", () => {
-  const current = Array.from({ length: 12 }, (_, index) => ({
+  const current = sceneSlots.map((slot, index) => ({
     id: `dec-${index + 1}`,
-    slotId: `v1-rope-a-${String(index + 1).padStart(2, "0")}`,
+    slotId: slot.id,
     type: "star" as OrnamentType,
     color: "gold",
   }));
   const result = addPublicDecoration(current, "lantern", "gold");
   assert.equal(result[0], null);
-  assert.equal(current.length, 12);
+  assert.equal(current.length, 200);
 });

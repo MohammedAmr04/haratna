@@ -6,9 +6,9 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { PublicDecoration } from "@/lib/demo/public-street";
-import type { OrnamentType } from "@/lib/scene/slots";
 import type { StreetCustomization } from "@/lib/scene/customization";
 import { defaultStreetCustomization } from "@/lib/scene/customization";
+import { decorationCapacity } from "@/lib/scene/slots";
 import { SiteHeader } from "@/components/product/SiteHeader";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -26,15 +26,6 @@ const ornamentChoices = [
   { label: "زينة", enLabel: "Bunting", mark: "⚑", className: "bunting", slot: "v1-rope-a-12" },
 ];
 
-const ornamentLabel: Record<OrnamentType, { label: string; enLabel: string; mark: string; className: string }> = {
-  lantern: { label: "فانوس", enLabel: "Lantern", mark: "♙", className: "lantern" },
-  crescent: { label: "هلال", enLabel: "Crescent", mark: "☾", className: "crescent" },
-  star: { label: "نجمة", enLabel: "Star", mark: "★", className: "star" },
-  bunting: { label: "زينة", enLabel: "Bunting", mark: "⚑", className: "bunting" },
-  heart: { label: "قلب", enLabel: "Heart", mark: "♥", className: "heart" },
-  drum: { label: "طبلة", enLabel: "Drum", mark: "◉", className: "drum" },
-};
-
 export type SceneExperienceMode = "showcase" | "guest" | "owner";
 
 export default function SceneExperience({
@@ -42,6 +33,7 @@ export default function SceneExperience({
   ownerName = "أمينة",
   decorationCount = 6,
   ornaments,
+  ornamentNames,
   customization = defaultStreetCustomization,
   onDecorationSelect,
   onCustomize,
@@ -51,6 +43,7 @@ export default function SceneExperience({
   ownerName?: string;
   decorationCount?: number;
   ornaments?: (PublicDecoration & { openedAt?: Date | null })[];
+  ornamentNames?: Record<string, string>;
   customization?: StreetCustomization;
   onDecorationSelect?: (slotId: string) => void;
   onCustomize?: (trigger: HTMLButtonElement) => void;
@@ -85,7 +78,6 @@ export default function SceneExperience({
     if (mode === "showcase") setMessageOpen(true);
     else onDecorationSelect?.(slotId);
   };
-  const visibleOrnaments = mode === "owner" ? (ornaments ?? []).map((item) => ({ ...ornamentLabel[item.type], slot: item.slotId })) : ornamentChoices;
 
   const introCopy = mode === "guest"
     ? t("choose-a-decoration-and-leave-a-kind-m-1f7267")
@@ -112,7 +104,7 @@ export default function SceneExperience({
 
       <section className="scene-card" aria-label={en ? `Interactive street of ${ownerName}` : `حارة ${ownerName} التفاعلية`}>
         <div className="scene-topline">
-          <div className="street-title"><span className="street-name">{t("street-of-846307")} <bdi dir="auto">{ownerName}</bdi></span><span className="street-count">{new Intl.NumberFormat(locale).format(decorationCount)} {t("decorations-0a374f")}</span></div>
+          <div className="street-title"><span className="street-name">{t("street-of-846307")} <bdi dir="auto">{ownerName}</bdi></span><span className="street-count">{new Intl.NumberFormat(locale).format(mode === "showcase" && fullCapacity ? decorationCapacity : decorationCount)} {t("decorations-0a374f")}</span></div>
           <div className="scene-top-actions">
             {mode === "showcase" && <button className="capacity-toggle" type="button" aria-pressed={fullCapacity} onClick={() => setFullCapacity((value) => !value)}>{fullCapacity ? t("normal-view-cf30c9") : t("fill-the-street-aa2749")}</button>}
             <span className="scene-season">{t("ramadan-nights-d97c0e")}</span>
@@ -130,6 +122,7 @@ export default function SceneExperience({
               onFallback={() => setWebglAvailable(false)}
               fullCapacity={fullCapacity}
               ornaments={ornaments}
+              ornamentNames={ornamentNames}
               customization={customization}
               locale={locale}
               key={retryKey}
@@ -141,14 +134,14 @@ export default function SceneExperience({
         </div>
       </section>
 
-      <section className="ornament-strip" aria-label={mode === "guest" ? t("choose-a-decoration-to-send-68a86b") : t("choose-a-decoration-9c889e")}>
+      {mode !== "owner" && <section className="ornament-strip" aria-label={mode === "guest" ? t("choose-a-decoration-to-send-68a86b") : t("choose-a-decoration-9c889e")}>
         <span className="strip-label">{mode === "guest" ? t("choose-your-decoration-f27a0a") : t("decorations-in-our-street-e3633a")}</span>
         <div className="ornament-options">
-          {visibleOrnaments.map((ornament, index) => <button key={ornament.slot} ref={index === 0 ? returnFocusRef : undefined} className={`ornament-option ornament-${ornament.className}`} onClick={() => selectOrnament(ornament.slot)} aria-label={`${mode === "guest" ? t("choose-78b7c9") : t("open-cf9b77")} ${en ? ornament.enLabel : ornament.label}`}>
+          {ornamentChoices.map((ornament, index) => <button key={ornament.slot} ref={index === 0 ? returnFocusRef : undefined} className={`ornament-option ornament-${ornament.className}`} onClick={() => selectOrnament(ornament.slot)} aria-label={`${mode === "guest" ? t("choose-78b7c9") : t("open-cf9b77")} ${en ? ornament.enLabel : ornament.label}`}>
             <span aria-hidden="true">{ornament.mark}</span><small>{en ? ornament.enLabel : ornament.label}</small>
           </button>)}
         </div>
-      </section>
+      </section>}
 
       {mode === "guest" && (
         <div className="street-actions">

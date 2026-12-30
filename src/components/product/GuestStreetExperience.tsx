@@ -4,7 +4,7 @@ import { localePath } from "@/lib/i18n";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { PublicStreet, PublicDecoration } from "@/lib/demo/public-street";
-import type { OrnamentType } from "@/lib/scene/slots";
+import { decorationCapacity, type OrnamentType } from "@/lib/scene/slots";
 import { validateGuestDecoration } from "@/lib/forms";
 import SceneExperience from "@/components/scene/SceneExperience";
 import { ResponsiveDialog } from "./ResponsiveDialog";
@@ -147,8 +147,8 @@ export function GuestStreetExperience({ street }: { street: PublicStreet }) {
               {errors.senderName && <small className="field-error" id="sender-name-error" role="alert">{errors.senderName}</small>}
             </label>}
             <label className="anonymous-toggle"><input type="checkbox" checked={draft.isAnonymous} onChange={(event) => { idempotencyRef.current = null; setDraft((current) => ({ ...current, isAnonymous: event.target.checked })); setErrors((current) => ({ ...current, senderName: undefined })); }} /><span className="checkmark" aria-hidden="true" /><span>{t("send-anonymously-0606da")}</span></label>
-            <div className="picker-footer"><span>{t("your-message-stays-private-to-the-stre-cc46f2")}</span><button type="submit" className="primary-button" disabled={submitting || decorations.length >= 12}>{submitting ? t("hanging-decoration-d0e8d0") : t("hang-decoration-195c26")} <span aria-hidden="true">←</span></button></div>
-            {decorations.length >= 12 && <p className="field-error capacity-note" role="status">{t("this-street-has-reached-its-decoration-cdf04d")}</p>}
+            <div className="picker-footer"><span>{t("your-message-stays-private-to-the-stre-cc46f2")}</span><button type="submit" className="primary-button" disabled={submitting || decorations.length >= decorationCapacity}>{submitting ? t("hanging-decoration-d0e8d0") : t("hang-decoration-195c26")} <span aria-hidden="true">←</span></button></div>
+            {decorations.length >= decorationCapacity && <p className="field-error capacity-note" role="status">{t("this-street-has-reached-its-decoration-cdf04d")}</p>}
           </form>
         </ResponsiveDialog>
       )}

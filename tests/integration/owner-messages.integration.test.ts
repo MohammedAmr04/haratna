@@ -5,11 +5,12 @@ import test from "node:test";
 test("owner messages stay locked until server UTC unlock, then read and delete remain owner scoped", {
   skip: !process.env.DATABASE_URL || !process.env.ACCESS_CODE_PEPPER || !process.env.SESSION_TOKEN_PEPPER || !process.env.RATE_LIMIT_PEPPER,
 }, async () => {
-  const [auth, decoration, api, detailRoute, publicStreet, db] = await Promise.all([
+  const [auth, decoration, api, detailRoute, ownerStreetRoute, publicStreet, db] = await Promise.all([
     import("../../src/lib/server/auth-service"),
     import("../../src/lib/server/decoration-service"),
     import("../../src/app/api/me/messages/route"),
     import("../../src/app/api/me/messages/[id]/route"),
+    import("../../src/app/api/me/street/route"),
     import("../../src/lib/server/street-service"),
     import("../../src/lib/server/db"),
   ]);
@@ -33,6 +34,13 @@ test("owner messages stay locked until server UTC unlock, then read and delete r
   assert.match(lockedText, /"locked":true/);
   assert.equal(lockedText.includes(`سر ${marker}`), false);
   assert.equal(lockedText.includes("جارتك"), false);
+  const ownerPreview = await ownerStreetRoute.GET(new Request("http://localhost:3000/api/me/street", { headers: ownerHeaders }));
+  const previewText = await ownerPreview.text();
+  assert.equal(ownerPreview.status, 200);
+  assert.equal(previewText.includes("جارتك"), true);
+  assert.equal(previewText.includes(`سر ${marker}`), false);
+  const otherPreview = await ownerStreetRoute.GET(new Request("http://localhost:3000/api/me/street", { headers: otherHeaders }));
+  assert.equal((await otherPreview.text()).includes("جارتك"), false);
 
   await prisma.productConfig.update({ where: { id: "ramadan-default" }, data: { unlockAt: new Date(Date.now() + 60_000) } });
   assert.equal((await detailRoute.GET(new Request(`http://localhost:3000/api/me/messages/${created.decoration.id}`, { headers: ownerHeaders }), { params: Promise.resolve({ id: created.decoration.id }) })).status, 403);

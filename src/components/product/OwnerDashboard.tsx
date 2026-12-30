@@ -5,17 +5,19 @@ import { localePath } from "@/lib/i18n";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import SceneExperience from "@/components/scene/SceneExperience";
-import type { OwnerMessage } from "@/lib/demo/public-street";
+import type { OwnerDecorationPreview, OwnerMessage } from "@/lib/demo/public-street";
 import { ResponsiveDialog } from "./ResponsiveDialog";
 import { CopyButton, SharePublicLink } from "./CopyButton";
 import { usePublicUrl } from "./usePublicUrl";
 import { useLocale, useTranslations } from "next-intl";
 import { defaultStreetCustomization, type StreetCustomization } from "@/lib/scene/customization";
+import { downloadStreetShareImage } from "@/lib/share-image";
 
 export function OwnerDashboard({
   ownerName,
   publicSlug,
   decorationCount,
+  decorations,
   isUnlocked,
   unlockAt,
   hasEmail,
@@ -25,6 +27,7 @@ export function OwnerDashboard({
   ownerName: string;
   publicSlug: string;
   decorationCount: number;
+  decorations: OwnerDecorationPreview[];
   isUnlocked: boolean;
   unlockAt: string | null;
   hasEmail: boolean;
@@ -39,8 +42,10 @@ export function OwnerDashboard({
   const [messages, setMessages] = useState<OwnerMessage[]>([]);
   const [messagesLoading, setMessagesLoading] = useState(isUnlocked);
   const [messagesError, setMessagesError] = useState(false);
+  const [removedIds, setRemovedIds] = useState<string[]>([]);
   const [activeMessage, setActiveMessage] = useState<OwnerMessage | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
+  const [shareImageStatus, setShareImageStatus] = useState("");
   const [inboxOpen, setInboxOpen] = useState(false);
   const [customization, setCustomization] = useState<StreetCustomization>(initialCustomization);
   const [savedCustomization, setSavedCustomization] = useState<StreetCustomization>(initialCustomization);
@@ -127,6 +132,7 @@ export function OwnerDashboard({
       const response = await fetch(`/api/me/messages/${activeMessage.id}`, { method: "DELETE" });
       if (!response.ok) throw new Error();
       setMessages((current) => current.filter((item) => item.id !== activeMessage.id));
+      setRemovedIds((current) => [...current, activeMessage.id]);
       closeActiveMessage();
       setFeedback(t("decoration-and-message-deleted-de0523"));
       router.refresh();
@@ -164,10 +170,13 @@ export function OwnerDashboard({
   const lockCopy = unlockAt
     ? t("messages-open-on-date", { date: new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "Africa/Cairo" }).format(new Date(unlockAt)) })
     : t("messages-stay-hidden-until-the-ramadan-95f076");
+  const previews = decorations.filter((item) => !removedIds.includes(item.id));
+  const visibleOrnaments = isUnlocked && !messagesLoading && !messagesError ? messages : previews;
+  const ornamentNames = Object.fromEntries(previews.map((item) => [item.slotId, item.isAnonymous || !item.senderName ? t("anonymous-message-5f3a7d") : item.senderName]));
 
   return (
     <div className="owner-dashboard-layout">
-      <SceneExperience mode="owner" ownerName={ownerName} decorationCount={decorationCount} ornaments={messages} customization={customization} onCustomize={(trigger) => { customizationTrigger.current = trigger; setCustomizationOpen(true); }} onDecorationSelect={(slotId) => {
+      <SceneExperience mode="owner" ownerName={ownerName} decorationCount={previews.length} ornaments={visibleOrnaments} ornamentNames={ornamentNames} customization={customization} onCustomize={(trigger) => { customizationTrigger.current = trigger; setCustomizationOpen(true); }} onDecorationSelect={(slotId) => {
         const message = messages.find((item) => item.slotId === slotId);
         if (message) void openMessage(message);
       }} />
@@ -204,11 +213,16 @@ export function OwnerDashboard({
         <div className="owner-public-link">
           <div className="owner-public-link-row"><input readOnly aria-label={t("public-street-link-to-copy-a0b67d")} value={publicUrl} dir="ltr" onFocus={(event) => event.currentTarget.select()} /><CopyButton value={publicUrl} label={t("copy-link-2f84ee")} /></div>
           <SharePublicLink url={publicUrl} />
+          <button className="secondary-link" type="button" onClick={async () => { try { await downloadStreetShareImage({ ownerName, url: publicUrl, locale, customization: savedCustomization }); setShareImageStatus(t("create-image-saved")); } catch { setShareImageStatus(t("create-image-failed")); } }}>{t("create-save-image")}</button>
+          <span className="copy-feedback" role="status">{shareImageStatus}</span>
         </div>
       </ResponsiveDialog>}
       {inboxOpen && <ResponsiveDialog title={t("owner-inbox-dialog-title")} description={isUnlocked ? t("owner-inbox-dialog-description") : lockCopy} onClose={() => setInboxOpen(false)} className="owner-inbox-dialog" backdropClassName="owner-inbox-backdrop">
         {!isUnlocked ? (
-          <div className="locked-messages"><span className="locked-illustration" aria-hidden="true">☾</span><strong>{t("kind-words-are-waiting-for-you-028dc9")}</strong><p>{lockCopy}</p><span className="locked-count">{new Intl.NumberFormat(locale).format(decorationCount)} {t("locked-decorations-4e5367")}</span></div>
+          <><div className="locked-messages"><span className="locked-illustration" aria-hidden="true">☾</span><strong>{t("kind-words-are-waiting-for-you-028dc9")}</strong><p>{lockCopy}</p><span className="locked-count">{new Intl.NumberFormat(locale).format(previews.length)} {t("locked-decorations-4e5367")}</span></div>
+          <div className="owner-message-list owner-preview-list" aria-label={t("decorations-in-your-street-340c38")}>
+            {previews.map((item) => <div className="owner-message-item" key={item.id}><span className="owner-message-ornament" aria-hidden="true">{item.type === "lantern" ? "♙" : item.type === "crescent" ? "☾" : item.type === "heart" ? "♥" : item.type === "drum" ? "◉" : item.type === "bunting" ? "⚑" : "★"}</span><span><strong><bdi dir="auto">{item.isAnonymous || !item.senderName ? t("anonymous-message-5f3a7d") : item.senderName}</bdi></strong><small>{lockCopy}</small></span></div>)}
+          </div></>
         ) : messagesLoading ? (
           <div className="empty-messages" role="status">{t("loading-your-friends-messages-e4baa5")}</div>
         ) : messagesError ? (
