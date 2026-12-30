@@ -30,7 +30,7 @@ type DecorationType = 'lantern' | 'crescent' | 'star' | 'bunting' | 'heart' | 'd
 type Slot = { id: string; position: [number, number, number];
   rotation: [number, number, number]; supportedTypes: DecorationType[] };
 ```
-Use 3 rope layers initially, 12 positions per layer (36). Validate spacing with largest mesh. Allocate deterministically from a versioned catalog; server reserves slot and creates decoration in one transaction. Add second set of rope layers if visually validated (up to 72 slots proposed). No overlaps. At capacity, display clear capacity message and reject new submission without losing draft; no silent dropping. Reuse deleted slots. A layout version must never move existing ornaments unexpectedly. All public data uses type/color/slot ID, not recipient message.
+Keep the first 12 `v1-rope-a` positions unchanged for existing streets. Eight additional ropes supply 188 positions, giving 200 stable slots in total. Allocate deterministically from this versioned catalog; the server reserves a slot and creates the decoration in one transaction. Render the additional ornaments with shared instanced geometry so the scene remains practical at full capacity; show only the original sparse placeholders. At capacity, display a clear message and reject new submission without losing the draft. Reuse deleted slots. A layout version must never move existing ornaments unexpectedly. Public scene data uses type/color/slot ID only, not sender name or message.
 
 ## Rendering budget (targets, not measured)
 - 30 FPS minimum representative midrange phone, aim for 60; test iOS Safari and Android Chrome plus in-app browsers.

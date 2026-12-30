@@ -34,6 +34,7 @@ export async function renderOwnerStreetPage(locale: Locale) {
     ownerName: string;
     publicSlug: string;
     decorationCount: number;
+    decorations: import("@/lib/demo/public-street").OwnerDecorationPreview[];
     isUnlocked: boolean;
     unlockAt: string | null;
     hasEmail: boolean;
@@ -50,6 +51,7 @@ export async function renderOwnerStreetPage(locale: Locale) {
     ownerName={summary.ownerName}
     publicSlug={summary.publicSlug}
     decorationCount={summary.decorationCount}
+    decorations={summary.decorations}
     isUnlocked={summary.isUnlocked}
     unlockAt={summary.unlockAt}
     hasEmail={summary.hasEmail}

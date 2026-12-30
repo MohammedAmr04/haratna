@@ -14,7 +14,7 @@ Mutations accept JSON, enforce origin/CSRF where applicable. Use Idempotency-Key
 ## Public and auth endpoints
 | Method / path | Input | Success / behavior |
 |---|---|---|
-| POST /api/streets | ownerName, email? | 201 { publicSlug, ownerName, accessCode, emailVerificationPending }; set owner session; accessCode only once |
+| POST /api/streets | ownerName, email?, customization? | 201 { publicSlug, ownerName, accessCode, emailVerificationPending }; set owner session; accessCode only once; optional appearance is strictly validated and saved at creation |
 | GET /api/streets/[slug] | slug | 200 public street DTO |
 | POST /api/streets/[slug]/decorations | type, color, senderName?, isAnonymous, message | 201 public ornament DTO + count; server assigns slot |
 | POST /api/auth/access | publicSlug, accessCode | 200 { publicSlug }; set session cookie; generic invalid-credentials response. `publicSlug` accepts current 12-character and legacy 24-character values. |
@@ -40,13 +40,13 @@ No message, senderName, email, accessCode, internal owner ID or openedAt in publ
 ## Owner endpoints
 | Method / path | Input | Success / behavior |
 |---|---|---|
-| GET /api/me/street | session | public DTO plus unlock state: { status: locked/unlocked/pending, unlockAt, serverNow, emailVerified }; no raw code |
+| GET /api/me/street | session | owner summary with unlock state and up to 200 decoration previews `{id,slotId,type,color,senderName,isAnonymous}`; no message text or raw code; private no-store |
 | PATCH /api/me/street | {buildingPalette,atmosphere,facadeStyle,characterPreset,characterColor} | authenticated owner only; same-origin required; validates enums, saves street appearance and returns saved values |
-| GET /api/me/messages | session + cursor?, limit? | before unlock: locked status + count only; after unlock: bounded list of {id,slotId,type,color,message,senderName,isAnonymous,openedAt,createdAt}, nextCursor |
+| GET /api/me/messages | session | before unlock: locked status + count only; after unlock: up to 200 owner messages `{id,slotId,type,color,message,senderName,isAnonymous,openedAt,createdAt}` |
 | PATCH /api/me/messages/[id] | {opened:true} | only after unlock, server sets openedAt once, own message only |
 | DELETE /api/me/messages/[id] | session | 204; delete owned decoration/message, free slot; before unlock permitted by ornament metadata, with confirmation |
 
-For tapping ornaments, owner list or an owner-only message detail endpoint may lazily fetch a single message; apply identical authorization/unlock policy. Cross-street IDs return not-found; client-supplied street ownership ignored. Missing users, validation and auth failure tested. Before unlock, no private body or sender in network response, SSR markup, RSC payload or prefetched data.
+For tapping ornaments, owner list or an owner-only message detail endpoint may lazily fetch a single message; apply identical authorization/unlock policy. Cross-street IDs return not-found; client-supplied street ownership ignored. Missing users, validation and auth failure tested. Before unlock, the authenticated owner summary may contain sender names and ornament metadata. Message bodies remain absent from network responses, SSR markup, RSC payloads and prefetched data until unlock. Public responses never contain sender names.
 
 ## Time and sharing
 Use ISO UTC timestamps, serverNow to display countdown; client clock never unlocks server. Share canonical public URL only, no recovery or access credentials. New recovery links carry the opaque token in a URL fragment (not sent to the server); the client removes it from browser history before confirmation. Legacy query-token links are accepted for compatibility. Suppress referrer/logging; GET does not redeem.

@@ -6,6 +6,7 @@ import { getPrisma } from "./db";
 import { getServerEnv } from "./env";
 import { sendOneTimeLinkEmail } from "./email-transport";
 import type { Locale } from "../i18n";
+import type { StreetCustomization } from "../scene/customization";
 
 const SESSION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
 const VERIFY_LIFETIME_MS = 24 * 60 * 60 * 1000;
@@ -52,14 +53,14 @@ async function existingCreateResult(key: string, digest: string): Promise<Create
   return record.requestDigest === digest ? { kind: "replayed" } : { kind: "conflict" };
 }
 
-export async function createStreet(input: { ownerName: string; email?: string }, context: CreateRequestContext): Promise<CreateStreetResult> {
+export async function createStreet(input: { ownerName: string; email?: string; customization?: StreetCustomization }, context: CreateRequestContext): Promise<CreateStreetResult> {
   await assertAllowed("street-create-ip", context.clientIp, 5, 60 * 60);
   const idempotencyKey = context.idempotencyKey.trim();
   if (idempotencyKey.length < 8 || idempotencyKey.length > 128) return { kind: "conflict" };
 
   const ownerName = input.ownerName.trim();
   const email = input.email?.trim().toLowerCase() || undefined;
-  const digest = requestDigest({ ownerName, email });
+  const digest = requestDigest({ ownerName, email, customization: input.customization });
   const existing = await existingCreateResult(idempotencyKey, digest);
   if (existing) return existing;
 
@@ -83,6 +84,7 @@ export async function createStreet(input: { ownerName: string; email?: string },
             ownerName,
             accessCodeDigest: digestAccessCode(accessCode, env.ACCESS_CODE_PEPPER),
             email,
+            ...input.customization,
           },
         });
         await tx.session.create({

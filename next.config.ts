@@ -27,6 +27,12 @@ const nextConfig: NextConfig = {
       throw new Error("HARATNA_API_ORIGIN must use HTTPS in production.");
     }
 
+    // The API routes already live in this Next app when both origins match.
+    // Proxying them back to the same server creates a request loop.
+    if (process.env.APP_ORIGIN && apiUrl.origin === new URL(process.env.APP_ORIGIN).origin) {
+      return [];
+    }
+
     return {
       beforeFiles: [
         { source: "/api", destination: `${apiOrigin}/api` },

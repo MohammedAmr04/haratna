@@ -34,7 +34,7 @@ test("owner creation, verification, recovery, rotation, replay protection, and l
 
   const verificationMail = mailbox.getMockMailbox().find((item) => item.subject.includes("تأكيد"));
   assert.ok(verificationMail);
-  const verificationToken = new URL(verificationMail.url).searchParams.get("token");
+  const verificationToken = new URLSearchParams(new URL(verificationMail.url).hash.slice(1)).get("token");
   assert.ok(verificationToken);
   assert.equal((await auth.redeemEmailToken(verificationToken, "recover")).kind, "invalid");
   assert.equal((await auth.redeemEmailToken(verificationToken, "verify")).kind, "verified");
@@ -64,7 +64,7 @@ test("owner creation, verification, recovery, rotation, replay protection, and l
   await auth.requestRecovery(email, { ...context, idempotencyKey: `recover-${requestId}` });
   const recoveryMail = mailbox.getMockMailbox().find((item) => item.subject.includes("استعادة"));
   assert.ok(recoveryMail);
-  const recoveryToken = new URL(recoveryMail.url).searchParams.get("token");
+  const recoveryToken = new URLSearchParams(new URL(recoveryMail.url).hash.slice(1)).get("token");
   assert.ok(recoveryToken);
   const rotated = await auth.redeemEmailToken(recoveryToken, "recover");
   assert.equal(rotated.kind, "recovered");

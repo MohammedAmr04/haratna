@@ -6,6 +6,7 @@ import {
   streetCreateRequestSchema,
   verifyTokenRequestSchema,
 } from "../src/lib/validation/auth";
+import { defaultStreetCustomization } from "../src/lib/scene/customization";
 
 test("street creation trims names and normalizes the optional email", () => {
   const result = streetCreateRequestSchema.parse({ ownerName: "  أمينة  ", email: "  AMINA@example.com " });
@@ -15,6 +16,11 @@ test("street creation trims names and normalizes the optional email", () => {
 test("street creation rejects extra fields and names outside the accepted range", () => {
   assert.equal(streetCreateRequestSchema.safeParse({ ownerName: "أمينة", message: "secret" }).success, false);
   assert.equal(streetCreateRequestSchema.safeParse({ ownerName: " ".repeat(45) }).success, false);
+});
+
+test("street creation accepts only supported preview choices", () => {
+  assert.equal(streetCreateRequestSchema.safeParse({ ownerName: "أمينة", customization: defaultStreetCustomization }).success, true);
+  assert.equal(streetCreateRequestSchema.safeParse({ ownerName: "أمينة", customization: { ...defaultStreetCustomization, atmosphere: "invalid" } }).success, false);
 });
 
 test("access requests require a public slug and a bounded nonempty code", () => {

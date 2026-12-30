@@ -8,16 +8,19 @@ export type PublicDecoration = {
   color: string;
 };
 
+export type OwnerDecorationPreview = PublicDecoration & {
+  senderName: string | null;
+  isAnonymous: boolean;
+};
+
 export type DecorationWithMessage = PublicDecoration & {
   message?: string;
   senderName?: string;
   isAnonymous?: boolean;
 };
 
-export type OwnerMessage = PublicDecoration & {
+export type OwnerMessage = OwnerDecorationPreview & {
   message: string;
-  senderName: string | null;
-  isAnonymous: boolean;
   openedAt: Date | null;
   createdAt: Date;
 };

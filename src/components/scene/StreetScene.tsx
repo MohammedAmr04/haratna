@@ -4,11 +4,11 @@ import { Canvas, useThree } from "@react-three/fiber";
 import type { ThreeEvent } from "@react-three/fiber";
 import { Html, OrbitControls } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { Component, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ComponentRef, KeyboardEvent, ReactNode, RefObject } from "react";
 import * as THREE from "three";
 import type { OrnamentType } from "@/lib/scene/slots";
-import { fullCapacityOrnaments, sampleOrnaments, sceneSlots } from "@/lib/scene/slots";
+import { additionalRopes, fullCapacityOrnaments, sampleOrnaments, sceneSlots } from "@/lib/scene/slots";
 import type { PublicDecoration } from "@/lib/demo/public-street";
 import { defaultStreetCustomization, type StreetCustomization } from "@/lib/scene/customization";
 import type { Locale } from "@/lib/i18n";
@@ -17,7 +17,7 @@ import { scenePresentationForAspect } from "@/lib/scene/presentation";
 import { ornamentColor, ornamentScale } from "@/lib/scene/ornament-style";
 import { track } from "@/lib/analytics";
 
-type Props = { onOrnamentClick: (slotId: string) => void; onFallback: () => void; fullCapacity: boolean; ornaments?: (PublicDecoration & { openedAt?: Date | null })[]; customization?: StreetCustomization; locale: Locale };
+type Props = { onOrnamentClick: (slotId: string) => void; onFallback: () => void; fullCapacity: boolean; ornaments?: (PublicDecoration & { openedAt?: Date | null })[]; ornamentNames?: Record<string, string>; customization?: StreetCustomization; locale: Locale };
 
 class SceneErrorBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -53,14 +53,16 @@ function ContextLossHandler({ onFallback }: { onFallback: () => void }) {
 }
 
 function SoftRope({ from, to, sag = 0.24, color = "#5c4434" }: { from: [number, number, number]; to: [number, number, number]; sag?: number; color?: string }) {
+  const [fromX, fromY, fromZ] = from;
+  const [toX, toY, toZ] = to;
   const geometry = useMemo(() => {
     const curve = new THREE.QuadraticBezierCurve3(
-      new THREE.Vector3(...from),
-      new THREE.Vector3((from[0] + to[0]) / 2, (from[1] + to[1]) / 2 - sag, (from[2] + to[2]) / 2),
-      new THREE.Vector3(...to),
+      new THREE.Vector3(fromX, fromY, fromZ),
+      new THREE.Vector3((fromX + toX) / 2, (fromY + toY) / 2 - sag, (fromZ + toZ) / 2),
+      new THREE.Vector3(toX, toY, toZ),
     );
     return new THREE.TubeGeometry(curve, 18, 0.018, 5, false);
-  }, [from, to, sag]);
+  }, [fromX, fromY, fromZ, toX, toY, toZ, sag]);
   return <mesh geometry={geometry}><meshStandardMaterial color={color} roughness={0.92} /></mesh>;
 }
 
@@ -175,11 +177,11 @@ function Bunting({ color = "#d08050" }: { color?: string }) {
   return <mesh rotation={[0, 0, Math.PI]}><coneGeometry args={[0.16, 0.25, 3]} /><meshStandardMaterial color={color} roughness={0.86} side={THREE.DoubleSide} /></mesh>;
 }
 
-function Ornament({ type, color, onClick, onPointer, highlight = false }: { type: OrnamentType; color: string; onClick: (event: ThreeEvent<MouseEvent>) => void; onPointer: (event: ThreeEvent<PointerEvent>) => void; highlight?: boolean }) {
+function Ornament({ type, color, onClick, onPointer, onHoverChange, highlight = false }: { type: OrnamentType; color: string; onClick: (event: ThreeEvent<MouseEvent>) => void; onPointer: (event: ThreeEvent<PointerEvent>) => void; onHoverChange?: (hovered: boolean) => void; highlight?: boolean }) {
   const [hovered, setHovered] = useState(false);
   const displayColor = ornamentColor(color);
   const scale = ornamentScale(type) * (hovered ? 1.08 : 1);
-  return <group scale={scale} onClick={onClick} onPointerOver={(event) => { setHovered(true); onPointer(event); }} onPointerOut={(event) => { setHovered(false); onPointer(event); }}>
+  return <group scale={scale} onClick={onClick} onPointerOver={(event) => { setHovered(true); onHoverChange?.(true); onPointer(event); }} onPointerOut={(event) => { setHovered(false); onHoverChange?.(false); onPointer(event); }}>
     {highlight && <mesh position={[0, -0.02, -0.015]}><torusGeometry args={[0.19, 0.018, 5, 16]} /><meshBasicMaterial color={displayColor} transparent opacity={0.82} /></mesh>}
     <mesh position={[0, 0.12, 0]}><cylinderGeometry args={[0.013, 0.013, 0.22, 5]} /><meshStandardMaterial color="#83654b" roughness={0.95} /></mesh>
     <group position={[0, -0.015, 0]}>
@@ -220,21 +222,97 @@ function StreetPlatform() {
   </group>;
 }
 
-function StreetDecor({ onSelect, onPointer, fullCapacity, ornaments: ornamentsOverride }: { onSelect: (id: string) => void; onPointer: (event: ThreeEvent<PointerEvent>) => void; fullCapacity: boolean; ornaments?: (PublicDecoration & { openedAt?: Date | null })[] }) {
-  const ornaments = new Map<string, { type: OrnamentType; color: string; openedAt?: Date | null }>();
-  for (const item of ornamentsOverride ?? (fullCapacity ? fullCapacityOrnaments : sampleOrnaments)) ornaments.set(item.slotId, item);
+type CompactDecoration = { slotId: string; type: OrnamentType; color: string; position: [number, number, number] };
+
+function compactGeometry(type: OrnamentType): THREE.BufferGeometry {
+  if (type === "lantern") return new THREE.CylinderGeometry(0.1, 0.12, 0.22, 6);
+  if (type === "drum") return new THREE.CylinderGeometry(0.11, 0.11, 0.16, 7);
+  if (type === "bunting") return new THREE.ConeGeometry(0.13, 0.23, 3);
+  if (type === "crescent") return new THREE.RingGeometry(0.065, 0.13, 12, 1, 0.45, Math.PI * 1.55);
+  const shape = new THREE.Shape();
+  if (type === "star") {
+    for (let index = 0; index < 10; index += 1) {
+      const angle = index * Math.PI / 5 - Math.PI / 2;
+      const radius = index % 2 === 0 ? 0.14 : 0.065;
+      const x = Math.cos(angle) * radius;
+      const y = Math.sin(angle) * radius;
+      if (index === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
+    }
+  } else {
+    shape.moveTo(0, -0.12);
+    shape.bezierCurveTo(-0.23, 0.02, -0.15, 0.19, 0, 0.1);
+    shape.bezierCurveTo(0.15, 0.19, 0.23, 0.02, 0, -0.12);
+  }
+  shape.closePath();
+  return new THREE.ShapeGeometry(shape);
+}
+
+function CompactOrnaments({ type, items, onSelect, onHover, onPointer }: { type: OrnamentType; items: CompactDecoration[]; onSelect: (id: string) => void; onHover: (id: string | null) => void; onPointer: (event: ThreeEvent<PointerEvent>) => void }) {
+  const mesh = useRef<THREE.InstancedMesh>(null);
+  const geometry = useMemo(() => compactGeometry(type), [type]);
+  const material = useMemo(() => new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.65, side: THREE.DoubleSide }), []);
+  useEffect(() => () => { geometry.dispose(); material.dispose(); }, [geometry, material]);
+  useLayoutEffect(() => {
+    if (!mesh.current) return;
+    const matrix = new THREE.Matrix4();
+    const position = new THREE.Vector3();
+    const scale = new THREE.Vector3(0.78, 0.78, 0.78);
+    const rotation = new THREE.Quaternion();
+    if (type === "drum") rotation.setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2);
+    for (let index = 0; index < items.length; index += 1) {
+      position.set(...items[index].position);
+      matrix.compose(position, rotation, scale);
+      mesh.current.setMatrixAt(index, matrix);
+      mesh.current.setColorAt(index, new THREE.Color(ornamentColor(items[index].color)));
+    }
+    mesh.current.instanceMatrix.needsUpdate = true;
+    if (mesh.current.instanceColor) mesh.current.instanceColor.needsUpdate = true;
+    mesh.current.computeBoundingSphere();
+  }, [items, type]);
+  if (items.length === 0) return null;
+  const itemAt = (event: ThreeEvent<PointerEvent | MouseEvent>) => event.instanceId === undefined ? undefined : items[event.instanceId];
+  return <instancedMesh ref={mesh} args={[geometry, material, items.length]} dispose={null}
+    onClick={(event) => { const item = itemAt(event); if (item) { event.stopPropagation(); onSelect(item.slotId); } }}
+    onPointerOver={(event) => { const item = itemAt(event); if (item) onHover(item.slotId); onPointer(event); }}
+    onPointerOut={(event) => { onHover(null); onPointer(event); }}
+    onPointerMove={(event) => { const item = itemAt(event); if (item) onHover(item.slotId); onPointer(event); }}
+  />;
+}
+
+function StreetDecor({ onSelect, onHover, hoveredSlot, ornamentNames, onPointer, fullCapacity, ornaments: ornamentsOverride }: { onSelect: (id: string) => void; onHover: (id: string | null) => void; hoveredSlot: string | null; ornamentNames?: Record<string, string>; onPointer: (event: ThreeEvent<PointerEvent>) => void; fullCapacity: boolean; ornaments?: (PublicDecoration & { openedAt?: Date | null })[] }) {
+  const ornaments = useMemo(() => {
+    const result = new Map<string, { type: OrnamentType; color: string; openedAt?: Date | null }>();
+    for (const item of ornamentsOverride ?? (fullCapacity ? fullCapacityOrnaments : sampleOrnaments)) result.set(item.slotId, item);
+    return result;
+  }, [ornamentsOverride, fullCapacity]);
+  const compact = useMemo(() => sceneSlots.slice(12).flatMap((slot) => {
+    const item = ornaments.get(slot.id);
+    return item ? [{ slotId: slot.id, type: item.type, color: item.color, position: slot.position }] : [];
+  }), [ornaments]);
+  const compactByType = useMemo(() => ({
+    lantern: compact.filter((item) => item.type === "lantern"),
+    crescent: compact.filter((item) => item.type === "crescent"),
+    star: compact.filter((item) => item.type === "star"),
+    bunting: compact.filter((item) => item.type === "bunting"),
+    heart: compact.filter((item) => item.type === "heart"),
+    drum: compact.filter((item) => item.type === "drum"),
+  }), [compact]);
+  const hovered = hoveredSlot ? sceneSlots.find((slot) => slot.id === hoveredSlot) : undefined;
   return <group>
     <SoftRope from={[-2.86, 1.72, 0.5]} to={[2.86, 1.72, 0.5]} sag={0.19} />
     <SoftRope from={[-2.9, 1.55, 0.82]} to={[2.9, 1.55, 0.82]} sag={0.26} />
     <SoftRope from={[-2.85, 1.84, -0.35]} to={[2.85, 1.84, -0.35]} sag={0.16} color="#66503c" />
-    {sceneSlots.map((slot, index) => {
+    {additionalRopes.filter((rope) => compact.some((item) => item.slotId.startsWith(`v1-rope-${rope.id}-`))).map((rope) => <SoftRope key={rope.id} from={[-2.7, rope.y, rope.z]} to={[2.7, rope.y, rope.z]} sag={0.15} />)}
+    {sceneSlots.slice(0, 12).map((slot, index) => {
       const sample = ornaments.get(slot.id);
       if (sample) return <group key={slot.id} position={slot.position} rotation={slot.rotation}>
-        <Ornament type={sample.type} color={sample.color} highlight={sample.openedAt === null} onClick={(event) => { event.stopPropagation(); onSelect(slot.id); }} onPointer={onPointer} />
+        <Ornament type={sample.type} color={sample.color} highlight={sample.openedAt === null} onClick={(event) => { event.stopPropagation(); onSelect(slot.id); }} onPointer={onPointer} onHoverChange={(value) => onHover(value ? slot.id : null)} />
       </group>;
       if (index % 2 === 0) return <mesh key={slot.id} position={[slot.position[0], slot.position[1] - 0.01, slot.position[2]]}><coneGeometry args={[0.12, 0.18, 3]} /><meshStandardMaterial color={index % 4 ? "#c47954" : "#487f79"} roughness={0.88} side={THREE.DoubleSide} /></mesh>;
       return <mesh key={slot.id} position={[slot.position[0], slot.position[1] - 0.02, slot.position[2]]}><sphereGeometry args={[0.045, 7, 5]} /><meshStandardMaterial color="#edc16c" emissive="#ce8b38" emissiveIntensity={0.3} roughness={0.5} /></mesh>;
     })}
+    {(["lantern", "crescent", "star", "bunting", "heart", "drum"] as OrnamentType[]).map((type) => <CompactOrnaments key={type} type={type} items={compactByType[type]} onSelect={onSelect} onHover={onHover} onPointer={onPointer} />)}
+    {hovered && ornamentNames?.[hovered.id] && <Html position={[hovered.position[0], hovered.position[1] + 0.36, hovered.position[2]]} center style={{ pointerEvents: "none" }}><span className="ornament-name-tooltip" dir="auto">{ornamentNames[hovered.id]}</span></Html>}
     <BuiltInLantern position={[-2.2, 1.28, 0.58]} scale={0.72} />
     <BuiltInLantern position={[2.23, 1.28, 0.58]} scale={0.72} />
     <group position={[0.08, 2.35, 0.55]}>
@@ -274,14 +352,14 @@ function RamadanCharacter({ preset, outfitColor }: { preset: Exclude<StreetCusto
   </group>;
 }
 
-function Diorama({ onSelect, onPointer, fullCapacity, ornaments, customization }: { onSelect: (id: string) => void; onPointer: (event: ThreeEvent<PointerEvent>) => void; fullCapacity: boolean; ornaments?: (PublicDecoration & { openedAt?: Date | null })[]; customization: StreetCustomization }) {
+function Diorama({ onSelect, onHover, hoveredSlot, ornamentNames, onPointer, fullCapacity, ornaments, customization }: { onSelect: (id: string) => void; onHover: (id: string | null) => void; hoveredSlot: string | null; ornamentNames?: Record<string, string>; onPointer: (event: ThreeEvent<PointerEvent>) => void; fullCapacity: boolean; ornaments?: (PublicDecoration & { openedAt?: Date | null })[]; customization: StreetCustomization }) {
   const houseColors = customization.buildingPalette === "terracotta" ? ["#b96d51", "#ce8964", "#a95746"] : customization.buildingPalette === "blue" ? ["#657b98", "#8593a6", "#5d7189"] : ["#c18c65", "#d4ac7b", "#b97b5e"];
   return <group>
     <StreetPlatform />
     <EgyptianHouse position={[-1.55, 0, -0.7]} width={1.35} height={2.35} depth={1.08} color={houseColors[0]} variant={0} facadeStyle={customization.facadeStyle} />
     <EgyptianHouse position={[0, 0, -0.96]} width={1.42} height={2.75} depth={1.08} color={houseColors[1]} variant={1} facadeStyle={customization.facadeStyle} />
     <EgyptianHouse position={[1.55, 0, -0.71]} width={1.35} height={2.35} depth={1.08} color={houseColors[2]} variant={2} facadeStyle={customization.facadeStyle} />
-    <StreetDecor onSelect={onSelect} onPointer={onPointer} fullCapacity={fullCapacity} ornaments={ornaments} />
+    <StreetDecor onSelect={onSelect} onHover={onHover} hoveredSlot={hoveredSlot} ornamentNames={ornamentNames} onPointer={onPointer} fullCapacity={fullCapacity} ornaments={ornaments} />
     <mesh position={[0, 0.38, 0.25]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.54, 32]} /><meshStandardMaterial color="#bda080" roughness={1} /></mesh>
     <mesh position={[0, 0.405, 0.2]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.49, 0.52, 32]} /><meshStandardMaterial color="#94785f" roughness={1} /></mesh>
     {customization.characterPreset !== "none" && <RamadanCharacter preset={customization.characterPreset} outfitColor={customization.characterColor} />}
@@ -298,13 +376,13 @@ function SceneLighting() {
   </>;
 }
 
-function SceneContents({ onSelect, onPointer, fullCapacity, controls, ornaments, customization }: { onSelect: (id: string) => void; onPointer: (event: ThreeEvent<PointerEvent>) => void; fullCapacity: boolean; controls: RefObject<ComponentRef<typeof OrbitControls> | null>; ornaments?: (PublicDecoration & { openedAt?: Date | null })[]; customization: StreetCustomization }) {
+function SceneContents({ onSelect, onHover, hoveredSlot, ornamentNames, onPointer, fullCapacity, controls, ornaments, customization }: { onSelect: (id: string) => void; onHover: (id: string | null) => void; hoveredSlot: string | null; ornamentNames?: Record<string, string>; onPointer: (event: ThreeEvent<PointerEvent>) => void; fullCapacity: boolean; controls: RefObject<ComponentRef<typeof OrbitControls> | null>; ornaments?: (PublicDecoration & { openedAt?: Date | null })[]; customization: StreetCustomization }) {
   const size = useThree((state) => state.size);
   const presentation = scenePresentationForAspect(size.width / Math.max(size.height, 1));
   return <>
     <SceneLighting />
     <group scale={presentation.scale}>
-      <Diorama onSelect={onSelect} onPointer={onPointer} fullCapacity={fullCapacity} ornaments={ornaments} customization={customization} />
+      <Diorama onSelect={onSelect} onHover={onHover} hoveredSlot={hoveredSlot} ornamentNames={ornamentNames} onPointer={onPointer} fullCapacity={fullCapacity} ornaments={ornaments} customization={customization} />
     </group>
     <OrbitControls
       ref={controls}
@@ -316,11 +394,13 @@ function SceneContents({ onSelect, onPointer, fullCapacity, controls, ornaments,
   </>;
 }
 
-export function StreetScene({ onOrnamentClick, onFallback, fullCapacity, ornaments, customization = defaultStreetCustomization, locale }: Props) {
+export function StreetScene({ onOrnamentClick, onFallback, fullCapacity, ornaments, ornamentNames, customization = defaultStreetCustomization, locale }: Props) {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const dragged = useRef(false);
   const interactionTracked = useRef(false);
+  const [hoveredSlot, setHoveredSlot] = useState<string | null>(null);
+  const [pinnedSlot, setPinnedSlot] = useState<string | null>(null);
 
   const handlePointer = (event: ThreeEvent<PointerEvent>) => {
     if (!pointerStart.current) return;
@@ -361,13 +441,13 @@ export function StreetScene({ onOrnamentClick, onFallback, fullCapacity, ornamen
         gl.toneMapping = THREE.ACESFilmicToneMapping;
         gl.toneMappingExposure = 1.15;
       }}
-      onPointerMissed={() => { pointerStart.current = null; }}
+      onPointerMissed={() => { pointerStart.current = null; setPinnedSlot(null); }}
     >
       <color attach="background" args={[customization.atmosphere === "sunset" ? "#30233a" : customization.atmosphere === "suhoor" ? "#172a39" : "#10182b"]} />
       <fog attach="fog" args={[customization.atmosphere === "sunset" ? "#30233a" : customization.atmosphere === "suhoor" ? "#172a39" : "#10182b", 11, 22]} />
       <ContextLossHandler onFallback={onFallback} />
       <Suspense fallback={<LoadingPoster locale={locale} />}>
-        <SceneContents onSelect={(slotId) => { if (!dragged.current) onOrnamentClick(slotId); }} onPointer={handlePointer} fullCapacity={fullCapacity} controls={controls} ornaments={ornaments} customization={customization} />
+        <SceneContents onSelect={(slotId) => { if (!dragged.current) { setPinnedSlot(slotId); onOrnamentClick(slotId); } }} onHover={setHoveredSlot} hoveredSlot={hoveredSlot ?? pinnedSlot} ornamentNames={ornamentNames} onPointer={handlePointer} fullCapacity={fullCapacity} controls={controls} ornaments={ornaments} customization={customization} />
       </Suspense>
     </Canvas>
   </div></SceneErrorBoundary>;

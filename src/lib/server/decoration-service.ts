@@ -65,7 +65,7 @@ export async function getOwnerMessages(streetId: string): Promise<OwnerMessagesR
     return { locked: true, unlockAt, serverNow, count };
   }
   const messages = await getPrisma().decoration.findMany({
-    where: { streetId }, orderBy: { createdAt: "asc" }, take: 100,
+    where: { streetId }, orderBy: { createdAt: "asc" }, take: 200,
     select: { id: true, slotId: true, type: true, color: true, message: true, senderName: true, isAnonymous: true, openedAt: true, createdAt: true },
   });
   return { locked: false, unlockAt, serverNow, messages };
