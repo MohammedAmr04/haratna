@@ -25,3 +25,5 @@ Both language variants of access, owner, and recovery pages must be `noindex`. P
 
 ## Release checks
 Test direct API bypass, cross-street read/delete, locked message payloads, recovery reuse/expiration, token purpose mismatch, enumeration, session revocation, concurrent duplicate slot, injection text, CSRF, invalid input, rate limits. Inspect network, analytics, logs, generated preview and cache headers for secrets. Dependency review, least-privilege DB, encrypted transit, backups and restore test. Production keys only in hosting secret manager; separate environments. Final policies and retention require owner approval; no compliance certification claimed.
+
+The admin unlock-date endpoint requires the configured admin session and same-origin POST. It converts an allowlisted Cairo calendar date to UTC, requires a future instant, and refuses schedule edits after messages have opened.

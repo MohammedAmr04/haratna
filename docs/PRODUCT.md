@@ -32,7 +32,7 @@ No public message feed, chat, followers, payments, mandatory auth for guests, mu
 ## Proposed defaults to approve
 - First version has one street per creation, no account linking across streets; recovery can return access to each eligible street without revealing account existence publicly.
 - 6 ornament types and 200 stable decoration slots; reject new submissions at capacity while preserving the draft (3D_SCENE.md).
-- Global unlock timestamp set by operator in UTC after confirmation of Ramadan date; never hard-code a predicted lunar date. Owner can return before unlock but cannot read content.
+- Global message unlock date is scheduled by the authenticated admin dashboard at midnight Africa/Cairo time. The server stores UTC and rejects changes after opening. Never hard-code a predicted lunar date.
 - Email optional; users without a verified email cannot recover a lost code automatically.
 - Arabic Egyptian UI is the default at existing URLs; complete English UI is available at matching `/en` URLs. The language switch preserves the page and public slug. This bilingual release direction was approved on 2026-12-26.
 - Ramadan 2027 target; launch date and retention policy need owner approval.
