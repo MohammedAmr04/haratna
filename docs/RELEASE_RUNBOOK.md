@@ -204,9 +204,9 @@ Confirm the current production deployment is `READY` and its Git SHA matches the
 
 ## Ramadan unlock operation
 
-The database has no default unlock timestamp, so messages remain locked while `ProductConfig.unlockAt` is null. Do not infer a Ramadan date from a calendar or lunar estimate.
+The database has no default unlock timestamp, so messages remain locked while `ProductConfig.unlockAt` is null. The authenticated admin dashboard is the normal scheduling path: choose a future Cairo calendar day; the server stores midnight Africa/Cairo as UTC and refuses changes after messages open. Do not infer or schedule a Ramadan date without the owner's chosen day.
 
-After the owner confirms the exact UTC instant, set both `RAMADAN_UNLOCK_AT` and `CONFIRM_RAMADAN_UNLOCK_AT` to the same future ISO-8601 timestamp with milliseconds (for example, `2030-01-01T00:00:00.000Z`) and run `npm run db:configure-unlock` against the explicitly selected environment. The script rejects absent, mismatched, invalid, or non-future timestamps. It also refuses to alter the configuration after reveal has begun. Never run it against production until the target, timestamp, and release are explicitly approved.
+For a controlled manual configuration, `RAMADAN_UNLOCK_AT` and `CONFIRM_RAMADAN_UNLOCK_AT` remain supported by `npm run db:configure-unlock`; set both to the same future ISO-8601 UTC timestamp. The script rejects absent, mismatched, invalid, or non-future timestamps and refuses to alter configuration after reveal begins. Never run it against production until the target and exact timestamp are explicitly approved.
 
 ## Email and public sharing
 

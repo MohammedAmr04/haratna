@@ -35,6 +35,8 @@ export function AdminDashboard() {
   const [pending, setPending] = useState(false);
   const [days, setDays] = useState<Days>(30);
   const [metrics, setMetrics] = useState<AdminMetrics | null>(null);
+  const [unlockDate, setUnlockDate] = useState("");
+  const [unlockSaving, setUnlockSaving] = useState(false);
   const [metricsLoading, setMetricsLoading] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -53,6 +55,7 @@ export function AdminDashboard() {
       const payload = await response.json() as { data?: AdminMetrics };
       if (!payload.data) throw new Error("Metrics unavailable");
       setMetrics(payload.data);
+      setUnlockDate(payload.data.totals.unlockAt ? cairoDateInput(payload.data.totals.unlockAt) : "");
       setDays(period);
       return true;
     } catch {
@@ -202,6 +205,26 @@ export function AdminDashboard() {
     }
   };
 
+  const saveUnlockDate = async () => {
+    if (!unlockDate || unlockSaving || metrics?.totals.unlockState === "open") return;
+    if (!window.confirm(t("admin-unlock-confirm", { date: new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${unlockDate}T12:00:00Z`)) }))) return;
+    setUnlockSaving(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/admin/unlock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ date: unlockDate }) });
+      if (!response.ok) {
+        setMessage(t(response.status === 409 ? "admin-unlock-already-open" : "admin-unlock-save-failed"));
+        return;
+      }
+      setMessage(t("admin-unlock-saved"));
+      await loadMetrics(days);
+    } catch {
+      setMessage(t("admin-unlock-save-failed"));
+    } finally {
+      setUnlockSaving(false);
+    }
+  };
+
   const number = new Intl.NumberFormat(locale);
   const percent = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
 
@@ -280,7 +303,12 @@ export function AdminDashboard() {
       <article className="admin-metric-card"><span>{t("admin-total-streets")}</span><strong>{metricsLoading && !metrics ? "—" : number.format(metrics?.totals.streets ?? 0)}</strong></article>
       <article className="admin-metric-card"><span>{t("admin-total-decorations")}</span><strong>{metricsLoading && !metrics ? "—" : number.format(metrics?.totals.decorations ?? 0)}</strong></article>
       <article className="admin-metric-card"><span>{t("admin-email-verification")}</span><strong>{metricsLoading && !metrics ? "—" : `${percent.format(metrics?.totals.verifiedEmailRate ?? 0)}%`}</strong><small>{number.format(metrics?.totals.verifiedEmailAddresses ?? 0)} / {number.format(metrics?.totals.emailAddresses ?? 0)}</small></article>
-      <article className="admin-metric-card"><span>{t("admin-ramadan-unlock")}</span><strong className="admin-unlock-value">{metricsLoading ? "—" : unlockLabel}</strong></article>
+      <article className="admin-metric-card admin-unlock-card"><span>{t("admin-ramadan-unlock")}</span><strong className="admin-unlock-value">{metricsLoading ? "—" : unlockLabel}</strong>
+        <label htmlFor="admin-unlock-date">{t("admin-unlock-date-label")}</label>
+        <input id="admin-unlock-date" type="date" value={unlockDate} onChange={(event) => setUnlockDate(event.target.value)} disabled={metricsLoading || unlockSaving || metrics?.totals.unlockState === "open"} />
+        <button className="primary-button" type="button" onClick={() => void saveUnlockDate()} disabled={!unlockDate || metricsLoading || unlockSaving || metrics?.totals.unlockState === "open"}>{unlockSaving ? t("sending-cf7655") : t("admin-unlock-save")}</button>
+        <small>{t("admin-unlock-timezone-help")}</small>
+      </article>
     </div>
     <section className="admin-activity-section" aria-labelledby="admin-activity-title">
       <div className="admin-activity-header"><div><p className="eyebrow">{t("admin-activity-kicker")}</p><h2 id="admin-activity-title">{t("admin-activity-title")}</h2></div>
@@ -294,6 +322,12 @@ export function AdminDashboard() {
     </section>
     <p className="admin-privacy-note">{t("admin-privacy-note")}</p>
   </section>;
+}
+
+function cairoDateInput(value: string): string {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(value));
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
 function ActivityChart({ title, data, locale, number, emptyLabel, scrollHint }: { title: string; data: DailyMetric[]; locale: string; number: Intl.NumberFormat; emptyLabel: string; scrollHint: string }) {
