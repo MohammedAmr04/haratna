@@ -3,7 +3,6 @@
 import { localePath } from "@/lib/i18n";
 
 import dynamic from "next/dynamic";
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { PublicDecoration } from "@/lib/demo/public-street";
@@ -130,7 +129,6 @@ export default function SceneExperience({
             />
           )}
           <div className="scene-vignette" aria-hidden="true" />
-          {mode === "showcase" && <Image className="home-owner-avatar" src="/images/haratna-owner-avatar.png" alt={t("home-avatar-alt")} width={1024} height={1536} priority />}
           {mode === "owner" && <button className="customize-button" type="button" onClick={(event) => onCustomize?.(event.currentTarget)}>{t("customize-your-hara")}</button>}
           <div className="drag-hint"><span className="drag-arrows" aria-hidden="true">↔</span> {t("drag-to-explore-ccb71b")}</div>
         </div>
