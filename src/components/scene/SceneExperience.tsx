@@ -30,7 +30,7 @@ export type SceneExperienceMode = "showcase" | "guest" | "owner";
 
 export default function SceneExperience({
   mode = "showcase",
-  ownerName = "أمينة",
+  ownerName = "brazilyy",
   decorationCount = 6,
   ornaments,
   ornamentNames,

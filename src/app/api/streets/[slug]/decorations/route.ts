@@ -1,5 +1,5 @@
 import { decorationSubmissionSchema } from "@/lib/validation/decorations";
-import { DecorationRateLimitError, submitDecoration } from "@/lib/server/decoration-service";
+import { DecorationRateLimitError, EidScheduleRequiredError, submitDecoration } from "@/lib/server/decoration-service";
 import { apiError, apiResponse, clientIpKey, readJson, requestIdempotencyKey, sameOriginRequest } from "@/lib/server/http";
 import { isPublicSlug } from "@/lib/public-slug";
 
@@ -19,6 +19,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     return apiResponse({ decoration: result.decoration, decorationCount: result.decorationCount }, result.kind === "created" ? 201 : 200);
   } catch (error) {
     if (error instanceof DecorationRateLimitError) return apiError("RATE_LIMITED", "محاولات كثيرة. انتظر قليلًا ثم أعد المحاولة.", 429, { "Retry-After": String(error.retryAfterSeconds) });
+    if (error instanceof EidScheduleRequiredError) return apiError("EID_SCHEDULE_REQUIRED", "موعد فتح رسائل العيد لسه مش متحدد.", 409);
     return apiError("UNAVAILABLE", "تعذر تعليق الزينة الآن. أعد المحاولة بعد قليل.", 503);
   }
 }

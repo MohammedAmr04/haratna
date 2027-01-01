@@ -14,6 +14,7 @@ Egypt-first, Arabic-speaking friends, students, families, Egyptians abroad and s
 - Owner gets a private access code and may add an email (including Gmail) for recovery. No password or mandatory Google account.
 - New streets use a 12-character public slug and an eight-character owner code shown as two groups; owners enter both to sign in. Legacy 24-character slugs and 26-character codes remain supported.
 - Private message text is accessible only to the owner after the seasonal reveal. The owner may see sender names on ornaments before reveal; guests never see sender identities. The reveal is configured by operator.
+- Decorations sent before the Ramadan opening reveal on that date. Decorations sent during Ramadan are held for a separately configured Eid reveal. After Eid opens, the owner can open any decoration from the scene or review Eid messages one by one in oldest-to-newest order.
 - Arabic mobile-first, warm nostalgic Egyptian identity, simple interaction.
 
 ## Core loop
@@ -32,7 +33,7 @@ No public message feed, chat, followers, payments, mandatory auth for guests, mu
 ## Proposed defaults to approve
 - First version has one street per creation, no account linking across streets; recovery can return access to each eligible street without revealing account existence publicly.
 - 6 ornament types and 200 stable decoration slots; reject new submissions at capacity while preserving the draft (3D_SCENE.md).
-- Global message unlock date is scheduled by the authenticated admin dashboard at midnight Africa/Cairo time. The server stores UTC and rejects changes after opening. Never hard-code a predicted lunar date.
+- Ramadan and Eid message unlock dates are scheduled by the authenticated admin dashboard at midnight Africa/Cairo time. Eid must follow the Ramadan opening. The server stores UTC and rejects edits after each opening. Never hard-code predicted lunar dates.
 - Email optional; users without a verified email cannot recover a lost code automatically.
 - Arabic Egyptian UI is the default at existing URLs; complete English UI is available at matching `/en` URLs. The language switch preserves the page and public slug. This bilingual release direction was approved on 2026-12-26.
 - Ramadan 2027 target; launch date and retention policy need owner approval.

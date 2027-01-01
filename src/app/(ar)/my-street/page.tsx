@@ -37,6 +37,7 @@ export async function renderOwnerStreetPage(locale: Locale) {
     decorations: import("@/lib/demo/public-street").OwnerDecorationPreview[];
     isUnlocked: boolean;
     unlockAt: string | null;
+    eidUnlockAt: string | null;
     hasEmail: boolean;
     emailVerified: boolean;
     customization: import("@/lib/scene/customization").StreetCustomization;
@@ -54,6 +55,7 @@ export async function renderOwnerStreetPage(locale: Locale) {
     decorations={summary.decorations}
     isUnlocked={summary.isUnlocked}
     unlockAt={summary.unlockAt}
+    eidUnlockAt={summary.eidUnlockAt}
     hasEmail={summary.hasEmail}
     emailVerified={summary.emailVerified}
     customization={summary.customization}

@@ -20,6 +20,7 @@ export function OwnerDashboard({
   decorations,
   isUnlocked,
   unlockAt,
+  eidUnlockAt,
   hasEmail,
   emailVerified,
   customization: initialCustomization = defaultStreetCustomization,
@@ -30,6 +31,7 @@ export function OwnerDashboard({
   decorations: OwnerDecorationPreview[];
   isUnlocked: boolean;
   unlockAt: string | null;
+  eidUnlockAt: string | null;
   hasEmail: boolean;
   emailVerified: boolean;
   customization?: StreetCustomization;
@@ -40,7 +42,11 @@ export function OwnerDashboard({
   const [feedback, setFeedback] = useState("");
   const [pending, setPending] = useState(false);
   const [messages, setMessages] = useState<OwnerMessage[]>([]);
-  const [messagesLoading, setMessagesLoading] = useState(isUnlocked);
+  const [eidMessages, setEidMessages] = useState<OwnerMessage[]>([]);
+  const [ramadanAvailable, setRamadanAvailable] = useState(isUnlocked);
+  const [eidAvailable, setEidAvailable] = useState(Boolean(eidUnlockAt && new Date(eidUnlockAt) <= new Date()));
+  const [sequenceIndex, setSequenceIndex] = useState<number | null>(null);
+  const [messagesLoading, setMessagesLoading] = useState(true);
   const [messagesError, setMessagesError] = useState(false);
   const [removedIds, setRemovedIds] = useState<string[]>([]);
   const [activeMessage, setActiveMessage] = useState<OwnerMessage | null>(null);
@@ -63,15 +69,17 @@ export function OwnerDashboard({
   const publicUrl = usePublicUrl(localePath(locale, `/s/${publicSlug}`));
 
   useEffect(() => {
-    if (!isUnlocked) return;
     let current = true;
-    fetch("/api/me/messages", { cache: "no-store" })
+    const load = () => fetch("/api/me/messages", { cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) throw new Error("Messages unavailable");
-        const payload = await response.json() as { data?: { locked: boolean; messages?: OwnerMessage[] } };
-        if (!payload.data || payload.data.locked) throw new Error("Messages locked");
+        const payload = await response.json() as { data?: { ramadan?: { locked: boolean; messages?: OwnerMessage[] }; eid?: { locked: boolean; messages?: OwnerMessage[] } } };
+        if (!payload.data) throw new Error("Messages unavailable");
         if (current) {
-          setMessages(payload.data.messages ?? []);
+          setMessages(payload.data.ramadan?.messages ?? []);
+          setEidMessages(payload.data.eid?.messages ?? []);
+          setRamadanAvailable(Boolean(payload.data.ramadan && !payload.data.ramadan.locked));
+          setEidAvailable(Boolean(payload.data.eid && !payload.data.eid.locked));
           setMessagesError(false);
         }
       })
@@ -82,8 +90,10 @@ export function OwnerDashboard({
         }
       })
       .finally(() => { if (current) setMessagesLoading(false); });
-    return () => { current = false; };
-  }, [isUnlocked, locale, t]);
+    void load();
+    const timer = window.setInterval(() => void load(), 60_000);
+    return () => { current = false; window.clearInterval(timer); };
+  }, [locale, t]);
 
   useEffect(() => {
     if (!customizationOpen) return;
@@ -103,6 +113,7 @@ export function OwnerDashboard({
   }, [closeCustomization, customizationOpen]);
 
   const openMessage = async (message: OwnerMessage) => {
+    setSequenceIndex(null);
     setActiveMessage(message);
     if (message.openedAt) return;
     try {
@@ -111,9 +122,40 @@ export function OwnerDashboard({
       });
       if (!response.ok) throw new Error();
       const openedAt = new Date().toISOString();
-      setMessages((current) => current.map((item) => item.id === message.id ? { ...item, openedAt: new Date(openedAt) } : item));
+      const update = (current: OwnerMessage[]) => current.map((item) => item.id === message.id ? { ...item, openedAt: new Date(openedAt) } : item);
+      setMessages(update);
+      setEidMessages(update);
     } catch {
       setFeedback(t("we-couldn-t-update-the-message-status-fedfdb"));
+    }
+  };
+
+  const startEidSequence = async () => {
+    if (!eidMessages.length) return;
+    setSequenceIndex(0);
+    await openMessage(eidMessages[0]);
+    setSequenceIndex(0);
+  };
+
+  const nextEidMessage = async () => {
+    if (sequenceIndex === null) return;
+    const nextIndex = sequenceIndex + 1;
+    if (nextIndex >= eidMessages.length) {
+      setSequenceIndex(null);
+      setActiveMessage(null);
+      setFeedback(t("eid-messages-finished"));
+      return;
+    }
+    setSequenceIndex(nextIndex);
+    const next = eidMessages[nextIndex];
+    setActiveMessage(next);
+    if (!next.openedAt) {
+      try {
+        const response = await fetch(`/api/me/messages/${next.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ opened: true }) });
+        if (!response.ok) throw new Error();
+        const openedAt = new Date();
+        setEidMessages((current) => current.map((item) => item.id === next.id ? { ...item, openedAt } : item));
+      } catch { setFeedback(t("we-couldn-t-update-the-message-status-fedfdb")); }
     }
   };
 
@@ -132,6 +174,8 @@ export function OwnerDashboard({
       const response = await fetch(`/api/me/messages/${activeMessage.id}`, { method: "DELETE" });
       if (!response.ok) throw new Error();
       setMessages((current) => current.filter((item) => item.id !== activeMessage.id));
+      setEidMessages((current) => current.filter((item) => item.id !== activeMessage.id));
+      setSequenceIndex(null);
       setRemovedIds((current) => [...current, activeMessage.id]);
       closeActiveMessage();
       setFeedback(t("decoration-and-message-deleted-de0523"));
@@ -171,13 +215,13 @@ export function OwnerDashboard({
     ? t("messages-open-on-date", { date: new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "Africa/Cairo" }).format(new Date(unlockAt)) })
     : t("messages-stay-hidden-until-the-ramadan-95f076");
   const previews = decorations.filter((item) => !removedIds.includes(item.id));
-  const visibleOrnaments = isUnlocked && !messagesLoading && !messagesError ? messages : previews;
+  const visibleOrnaments = ramadanAvailable && !messagesLoading && !messagesError ? [...messages, ...(eidAvailable ? eidMessages : [])] : previews;
   const ornamentNames = Object.fromEntries(previews.map((item) => [item.slotId, item.isAnonymous || !item.senderName ? t("anonymous-message-5f3a7d") : item.senderName]));
 
   return (
     <div className="owner-dashboard-layout">
       <SceneExperience mode="owner" ownerName={ownerName} decorationCount={previews.length} ornaments={visibleOrnaments} ornamentNames={ornamentNames} customization={customization} onCustomize={(trigger) => { customizationTrigger.current = trigger; setCustomizationOpen(true); }} onDecorationSelect={(slotId) => {
-        const message = messages.find((item) => item.slotId === slotId);
+        const message = [...messages, ...(eidAvailable ? eidMessages : [])].find((item) => item.slotId === slotId);
         if (message) void openMessage(message);
       }} />
       <main className="owner-content" aria-labelledby="owner-panel-title">
@@ -190,8 +234,8 @@ export function OwnerDashboard({
           <button type="button" className="secondary-link" disabled={pending} onClick={logout}>{t("sign-out-dc1649")}</button>
         </header>
         <section className="owner-status-card">
-          <div className="owner-status-top"><div><p className="eyebrow">{t("message-status-756912")}</p><h2>{isUnlocked ? t("your-street-is-ready-5a0da9") : t("your-messages-are-waiting-93b130")}</h2></div><span className={`status-pill ${isUnlocked ? "is-unlocked" : "is-locked"}`}>{isUnlocked ? t("open-cf9b77") : t("locked-a79888")}</span></div>
-          <p className="owner-status-copy">{isUnlocked ? t("your-friends-private-messages-appear-h-44c813") : lockCopy}</p>
+          <div className="owner-status-top"><div><p className="eyebrow">{t("message-status-756912")}</p><h2>{ramadanAvailable ? t("your-street-is-ready-5a0da9") : t("your-messages-are-waiting-93b130")}</h2></div><span className={`status-pill ${ramadanAvailable ? "is-unlocked" : "is-locked"}`}>{ramadanAvailable ? t("open-cf9b77") : t("locked-a79888")}</span></div>
+          <p className="owner-status-copy">{ramadanAvailable ? t("your-friends-private-messages-appear-h-44c813") : lockCopy}</p>
           <div className="owner-status-bottom"><span>{new Intl.NumberFormat(locale).format(decorationCount)} {t("decorations-in-your-street-340c38")}</span></div>
         </section>
 
@@ -201,6 +245,9 @@ export function OwnerDashboard({
             <span>{t("owner-messages-cta")}</span><span className="owner-inbox-count">{new Intl.NumberFormat(locale).format(decorationCount)}</span>
           </button>
         </div>
+        {eidAvailable && eidMessages.length > 0 && <button type="button" className="primary-button owner-eid-sequence" onClick={() => { if (sequenceIndex !== null && sequenceIndex < eidMessages.length) { setActiveMessage(eidMessages[sequenceIndex]); } else void startEidSequence(); }}>
+          {sequenceIndex !== null ? t("continue-eid-decorations") : t("view-eid-decorations")} <span aria-hidden="true">({new Intl.NumberFormat(locale).format(eidMessages.length)})</span>
+        </button>}
 
         {hasEmail && !emailVerified && <section className="owner-email-reminder" aria-label={t("verify-recovery-email-e0b684")}>
           <div><strong>{t("verify-your-recovery-email-0b3e43")}</strong><small>{t("a-verified-email-helps-you-recover-you-f3a633")}</small></div>
@@ -217,8 +264,8 @@ export function OwnerDashboard({
           <span className="copy-feedback" role="status">{shareImageStatus}</span>
         </div>
       </ResponsiveDialog>}
-      {inboxOpen && <ResponsiveDialog title={t("owner-inbox-dialog-title")} description={isUnlocked ? t("owner-inbox-dialog-description") : lockCopy} onClose={() => setInboxOpen(false)} className="owner-inbox-dialog" backdropClassName="owner-inbox-backdrop">
-        {!isUnlocked ? (
+      {inboxOpen && <ResponsiveDialog title={t("owner-inbox-dialog-title")} description={ramadanAvailable ? t("owner-inbox-dialog-description") : lockCopy} onClose={() => setInboxOpen(false)} className="owner-inbox-dialog" backdropClassName="owner-inbox-backdrop">
+        {!ramadanAvailable ? (
           <><div className="locked-messages"><span className="locked-illustration" aria-hidden="true">☾</span><strong>{t("kind-words-are-waiting-for-you-028dc9")}</strong><p>{lockCopy}</p><span className="locked-count">{new Intl.NumberFormat(locale).format(previews.length)} {t("locked-decorations-4e5367")}</span></div>
           <div className="owner-message-list owner-preview-list" aria-label={t("decorations-in-your-street-340c38")}>
             {previews.map((item) => <div className="owner-message-item" key={item.id}><span className="owner-message-ornament" aria-hidden="true">{item.type === "lantern" ? "♙" : item.type === "crescent" ? "☾" : item.type === "heart" ? "♥" : item.type === "drum" ? "◉" : item.type === "bunting" ? "⚑" : "★"}</span><span><strong><bdi dir="auto">{item.isAnonymous || !item.senderName ? t("anonymous-message-5f3a7d") : item.senderName}</bdi></strong><small>{lockCopy}</small></span></div>)}
@@ -263,8 +310,9 @@ export function OwnerDashboard({
           }}>{customizationPending ? t("sending-cf7655") : t("save-customization")}</button><button type="button" className="secondary-link" onClick={() => closeCustomization()}>{t("cancel-customization")}</button><button type="button" className="reset-customization" onClick={() => setCustomization(defaultStreetCustomization)}>{t("reset-customization")}</button></div>
         </aside>
       </div>}
-      {activeMessage && <ResponsiveDialog title={activeMessage.isAnonymous ? t("anonymous-message-5f3a7d") : <>{t("message-from-8bfd0d")} <bdi dir="auto">{activeMessage.senderName}</bdi></>} description={t("this-message-is-private-to-the-street--0fa5cf")} onClose={closeActiveMessage} className="owner-message-dialog">
+      {activeMessage && <ResponsiveDialog title={activeMessage.isAnonymous ? t("anonymous-message-5f3a7d") : <>{t("message-from-8bfd0d")} <bdi dir="auto">{activeMessage.senderName}</bdi></>} description={sequenceIndex !== null ? t("eid-message-progress", { current: sequenceIndex + 1, total: eidMessages.length }) : t("this-message-is-private-to-the-street--0fa5cf")} onClose={closeActiveMessage} className="owner-message-dialog">
         <p className="owner-private-message" dir="auto">{activeMessage.message}</p>
+        {sequenceIndex !== null && <button type="button" className="primary-button owner-eid-next" onClick={() => void nextEidMessage()}>{sequenceIndex + 1 >= eidMessages.length ? t("finish-eid-decorations") : t("next-eid-decoration")}</button>}
         <button type="button" className="danger-link" onClick={() => void removeMessage()} disabled={pending}>{t("delete-decoration-and-message-cd95ec")}</button>
       </ResponsiveDialog>}
     </div>

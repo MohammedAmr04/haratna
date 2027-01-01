@@ -144,7 +144,7 @@ html[lang="en"] .scene-season { direction: ltr; }
 .admin-dashboard-header { margin-bottom: 25px; display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
 .admin-dashboard-header .eyebrow { margin-bottom: 5px; }
 .admin-logout { min-height: 44px; padding-inline: 14px; border: 1px solid rgba(235,207,163,.2); border-radius: 12px; }
-.admin-summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.admin-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
 .admin-metric-card { min-height: 142px; padding: 18px; display: flex; flex-direction: column; justify-content: center; gap: 8px; border: 1px solid rgba(235,207,163,.13); border-radius: 16px; background: linear-gradient(145deg, rgba(31,45,67,.95), rgba(22,33,51,.97)); }
 .admin-metric-card > span { color: #c6b99f; font-size: 11px; }
 .admin-metric-card > strong { color: var(--gold); font-size: clamp(24px, 3vw, 34px); line-height: 1.2; font-variant-numeric: tabular-nums; }
@@ -450,6 +450,8 @@ html[lang="en"] .owner-content { direction: ltr; }
 .owner-content .owner-status-bottom { flex-wrap: wrap; font-size: 9px; }
 .owner-rail-actions { display: grid; grid-template-columns: 1fr; gap: 9px; }
 .owner-rail-actions .primary-button { width: 100%; }
+.owner-eid-sequence { width: 100%; margin-top: 10px; }
+.owner-eid-next { width: 100%; margin-top: 18px; }
 .owner-inbox-trigger { min-height: 48px; padding: 0 15px; display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #f0dfc2; border: 1px solid rgba(233,182,91,.22); border-radius: 13px; background: rgba(233,182,91,.07); cursor: pointer; font-size: 12px; font-weight: 700; }
 .owner-inbox-trigger:hover { border-color: rgba(233,182,91,.48); background: rgba(233,182,91,.12); }
 .owner-inbox-count { min-width: 28px; min-height: 28px; padding: 0 7px; display: inline-grid; place-items: center; border-radius: 999px; color: #172033; background: var(--gold); font-size: 11px; }

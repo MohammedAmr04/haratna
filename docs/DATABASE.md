@@ -6,11 +6,11 @@ PostgreSQL + Prisma. Use UUIDs for entities, UTC timestamps, database-generated 
 | Entity | Fields |
 |---|---|
 | Street | id PK, publicSlug unique, ownerName, layoutVersion, theme (default), buildingPalette, atmosphere, facadeStyle, characterPreset, characterColor, accessCodeDigest unique, email nullable, emailVerifiedAt nullable, createdAt, updatedAt |
-| Decoration | id PK, streetId FK, slotId, type enum, color enum, senderName nullable, isAnonymous, message text, openedAt nullable, createdAt |
+| Decoration | id PK, streetId FK, slotId, type enum, color enum, senderName nullable, isAnonymous, message text, releaseAt nullable (UTC reveal schedule snapshot), openedAt nullable, createdAt |
 | Session | id PK, streetId FK, tokenDigest unique, expiresAt, createdAt, revokedAt nullable |
 | EmailToken | id PK, streetId FK, purpose (verify/recover), targetEmail, tokenDigest unique, expiresAt, usedAt nullable, createdAt |
 | IdempotencyRecord | scope, requestKey, requestDigest, resourceId nullable, expiresAt; unique(scope, requestKey) |
-| ProductConfig | singleton/season ID, unlockAt nullable (UTC), updatedAt |
+| ProductConfig | singleton/season ID, unlockAt nullable (UTC), eidUnlockAt nullable (UTC), updatedAt |
 | RateLimitBucket | hashed identifier, purpose, windowStart, count, expiresAt (if DB-backed rate limiting) |
 | AdminAccount | one singleton row containing a salted scrypt password digest (161 characters) and timestamps; no plaintext email or password |
 | AdminOtp | one row per activation/reset purpose containing an HMAC code digest, expiry, attempts, consumption timestamp, and creation time |
@@ -31,7 +31,7 @@ The Hostinger VPS database used by this app is `haratna_staging` and PostgreSQL 
 - Create street + initial session atomically; creation retry must not reissue existing secret. Proposed: same idempotency key returns safe existing metadata only if its initial session is present; if first response lost without session, explain create/recovery rather than leak code.
 - Allocation: lock street row or equivalent serializable transaction, verify configured slot registry and capacity, choose first compatible unused slot, create Decoration; handle unique conflict with bounded retry. The same submission key returns previous success.
 - Deletion: owner-scoped transaction, remove decoration and message; slot reusable. User-accessible deletion is not a promise of immediate deletion from backups.
-- Unlock evaluated against ProductConfig on server; null = locked. Operator can postpone before reveal; once revealed, confidentiality cannot be restored simply by re-locking.
+- Unlock evaluated against the decoration's stored releaseAt on the server, falling back to ProductConfig.unlockAt for legacy rows; null = locked. The admin may adjust either future schedule before its reveal and existing rows assigned to that schedule move with it. Once revealed, confidentiality cannot be restored simply by re-locking.
 - Recovery token consumption and code rotation atomic; revoke prior sessions on recovery, rotate code and issue new session; invalidate outstanding tokens. Email verification must match current intended email and token purpose.
 - Revoked/expired session never authorizes access. Cleanup expired tokens/rate-limit/idempotency rows.
 - No message-body analytics tables; logging is separate with privacy scrubbing.
