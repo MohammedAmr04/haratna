@@ -93,6 +93,12 @@ export default function SceneExperience({
         <p className="eyebrow"><span /> {t("a-ramadan-night-in-our-street-1386cc")} <span /></p>
         <h1>{mode === "showcase" ? t("every-decoration-tells-a-story-19c1a8") : mode === "guest" ? <>{t("the-street-of-bc1ec3")} <bdi dir="auto">{ownerName}</bdi> {t("is-waiting-for-you-dc3fcf")}</> : <>{t("your-street-shines-brighter-with-frien-90bf66")} <bdi dir="auto">{ownerName}</bdi></>}</h1>
         <p className="intro-copy">{introCopy}</p>
+        {mode === "guest" && (
+          <div className="street-actions guest-street-actions">
+            <button className="primary-button" type="button" onClick={() => selectOrnament("v1-rope-a-02")}>{t("hang-a-decoration-ceffee")}</button>
+            <Link className="secondary-link" href={localePath(locale, "/create")}>{t("create-your-own-street-951684")}</Link>
+          </div>
+        )}
         {mode === "showcase" && (
           <div className="landing-actions">
             <Link className="primary-button" href={localePath(locale, "/create")}>{t("create-your-street-7da5dc")} <span aria-hidden="true">←</span></Link>
@@ -142,13 +148,6 @@ export default function SceneExperience({
           </button>)}
         </div>
       </section>}
-
-      {mode === "guest" && (
-        <div className="street-actions">
-          <button className="primary-button" type="button" onClick={() => selectOrnament("v1-rope-a-02")}>{t("hang-a-decoration-ceffee")}</button>
-          <Link className="secondary-link" href={localePath(locale, "/create")}>{t("create-your-own-street-951684")}</Link>
-        </div>
-      )}
 
       {messageOpen && (
         <div className="dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeMessage(); }}>
