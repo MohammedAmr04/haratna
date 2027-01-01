@@ -13,14 +13,23 @@ export class DecorationRateLimitError extends Error {
   constructor(readonly retryAfterSeconds: number) { super("Decoration request limit reached."); }
 }
 export class MessagesLockedError extends Error {}
+export class EidScheduleRequiredError extends Error {}
 
 function payloadDigest(input: DecorationInput): string {
   return createHash("sha256").update(JSON.stringify(input), "utf8").digest("hex");
 }
 
 export async function submitDecoration(publicSlug: string, input: DecorationInput, context: { clientIp: string; idempotencyKey: string }): Promise<DecorationSubmitResult> {
-  const street = await getPrisma().street.findUnique({ where: { publicSlug }, select: { id: true } });
+  const [street, config] = await Promise.all([
+    getPrisma().street.findUnique({ where: { publicSlug }, select: { id: true } }),
+    getPrisma().productConfig.findUnique({ where: { id: "ramadan-default" }, select: { unlockAt: true, eidUnlockAt: true } }),
+  ]);
   if (!street) return { kind: "not-found" };
+  const now = new Date();
+  const releaseAt = config?.unlockAt && now >= config.unlockAt
+    ? config.eidUnlockAt
+    : config?.unlockAt ?? null;
+  if (config?.unlockAt && now >= config.unlockAt && !config.eidUnlockAt) throw new EidScheduleRequiredError();
   const key = context.idempotencyKey.trim();
   if (key.length < 8 || key.length > 128) return { kind: "conflict" };
   const ipLimit = await consumeRateLimit({ purpose: "decoration-submit-ip-street", key: `${context.clientIp}:${street.id}`, limit: 10, windowSeconds: 60 * 60 });
@@ -46,7 +55,7 @@ export async function submitDecoration(publicSlug: string, input: DecorationInpu
     if (!slot) return { kind: "capacity" };
     const id = randomUUID();
     await tx.decoration.create({
-      data: { id, streetId: street.id, slotId: slot.id, type: input.type, color: input.color, senderName: input.isAnonymous ? null : input.senderName ?? null, isAnonymous: input.isAnonymous, message: input.message },
+      data: { id, streetId: street.id, slotId: slot.id, type: input.type, color: input.color, senderName: input.isAnonymous ? null : input.senderName ?? null, isAnonymous: input.isAnonymous, message: input.message, releaseAt },
     });
     await tx.idempotencyRecord.create({ data: { scope, requestKey: key, requestDigest: digest, resourceId: id, expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) } });
     const decorationCount = await tx.decoration.count({ where: { streetId: street.id } });
@@ -54,26 +63,42 @@ export async function submitDecoration(publicSlug: string, input: DecorationInpu
   });
 }
 
-export type OwnerMessagesResult = { locked: true; unlockAt: Date | null; serverNow: Date; count: number } | { locked: false; unlockAt: Date; serverNow: Date; messages: OwnerMessage[] };
+export type OwnerMessagesResult = {
+  serverNow: Date;
+  ramadan: { locked: boolean; unlockAt: Date | null; count: number; messages?: OwnerMessage[] };
+  eid: { locked: boolean; unlockAt: Date | null; count: number; messages?: OwnerMessage[] };
+};
 
 export async function getOwnerMessages(streetId: string): Promise<OwnerMessagesResult> {
-  const config = await getPrisma().productConfig.findUnique({ where: { id: "ramadan-default" }, select: { unlockAt: true } });
+  const config = await getPrisma().productConfig.findUnique({ where: { id: "ramadan-default" }, select: { unlockAt: true, eidUnlockAt: true } });
   const serverNow = new Date();
   const unlockAt = config?.unlockAt ?? null;
-  if (!unlockAt || serverNow < unlockAt) {
-    const count = await getPrisma().decoration.count({ where: { streetId } });
-    return { locked: true, unlockAt, serverNow, count };
-  }
-  const messages = await getPrisma().decoration.findMany({
-    where: { streetId }, orderBy: { createdAt: "asc" }, take: 200,
-    select: { id: true, slotId: true, type: true, color: true, message: true, senderName: true, isAnonymous: true, openedAt: true, createdAt: true },
-  });
-  return { locked: false, unlockAt, serverNow, messages };
+  const eidUnlockAt = config?.eidUnlockAt ?? null;
+  const ramadanOpen = unlockAt !== null && serverNow >= unlockAt;
+  const eidOpen = eidUnlockAt !== null && serverNow >= eidUnlockAt;
+  const [ramadanCount, eidCount, messages] = await Promise.all([
+    getPrisma().decoration.count({ where: { streetId, OR: [{ releaseAt: null }, ...(unlockAt ? [{ releaseAt: unlockAt }] : [])] } }),
+    eidUnlockAt ? getPrisma().decoration.count({ where: { streetId, releaseAt: eidUnlockAt } }) : Promise.resolve(0),
+    getPrisma().decoration.findMany({ where: { streetId, OR: [
+      ...(ramadanOpen ? [{ releaseAt: null }, ...(unlockAt ? [{ releaseAt: unlockAt }] : [])] : []),
+      ...(eidOpen && eidUnlockAt ? [{ releaseAt: eidUnlockAt }] : []),
+    ] }, orderBy: { createdAt: "asc" }, take: 200,
+    select: { id: true, slotId: true, type: true, color: true, message: true, senderName: true, isAnonymous: true, openedAt: true, createdAt: true, releaseAt: true },
+    }),
+  ]);
+  return {
+    serverNow,
+    ramadan: { locked: !ramadanOpen, unlockAt, count: ramadanCount, ...(ramadanOpen ? { messages: messages.filter((item) => item.releaseAt === null || item.releaseAt.getTime() === unlockAt?.getTime()) } : {}) },
+    eid: { locked: !eidOpen, unlockAt: eidUnlockAt, count: eidCount, ...(eidOpen ? { messages: messages.filter((item) => item.releaseAt?.getTime() === eidUnlockAt?.getTime()) } : {}) },
+  };
 }
 
 export async function getOwnerMessage(streetId: string, messageId: string): Promise<OwnerMessage | null> {
-  const config = await getPrisma().productConfig.findUnique({ where: { id: "ramadan-default" }, select: { unlockAt: true } });
-  if (!config?.unlockAt || new Date() < config.unlockAt) throw new MessagesLockedError();
+  const config = await getPrisma().productConfig.findUnique({ where: { id: "ramadan-default" }, select: { unlockAt: true, eidUnlockAt: true } });
+  const decoration = await getPrisma().decoration.findFirst({ where: { id: messageId, streetId }, select: { releaseAt: true } });
+  if (!decoration) return null;
+  const revealAt = decoration.releaseAt ?? config?.unlockAt ?? null;
+  if (!revealAt || new Date() < revealAt) throw new MessagesLockedError();
   return getPrisma().decoration.findFirst({
     where: { id: messageId, streetId },
     select: { id: true, slotId: true, type: true, color: true, message: true, senderName: true, isAnonymous: true, openedAt: true, createdAt: true },
@@ -81,8 +106,11 @@ export async function getOwnerMessage(streetId: string, messageId: string): Prom
 }
 
 export async function markOwnerMessageOpened(streetId: string, messageId: string): Promise<boolean> {
+  const decoration = await getPrisma().decoration.findFirst({ where: { id: messageId, streetId }, select: { releaseAt: true } });
+  if (!decoration) return false;
   const config = await getPrisma().productConfig.findUnique({ where: { id: "ramadan-default" }, select: { unlockAt: true } });
-  if (!config?.unlockAt || new Date() < config.unlockAt) throw new MessagesLockedError();
+  const revealAt = decoration.releaseAt ?? config?.unlockAt ?? null;
+  if (!revealAt || new Date() < revealAt) throw new MessagesLockedError();
   const result = await getPrisma().decoration.updateMany({ where: { id: messageId, streetId, openedAt: null }, data: { openedAt: new Date() } });
   if (result.count === 1) return true;
   return Boolean(await getPrisma().decoration.findFirst({ where: { id: messageId, streetId }, select: { id: true } }));

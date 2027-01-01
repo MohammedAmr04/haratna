@@ -1,8 +1,8 @@
 import { toPublicStreet } from "./public-street";
 
 export const publicFixture = toPublicStreet({
-  publicSlug: "hara-amina",
-  ownerName: "أمينة",
+  publicSlug: "brazilyy",
+  ownerName: "brazilyy",
   decorations: [
     { id: "dec-1", slotId: "v1-rope-a-02", type: "lantern", color: "gold" },
     { id: "dec-2", slotId: "v1-rope-a-04", type: "star", color: "gold" },

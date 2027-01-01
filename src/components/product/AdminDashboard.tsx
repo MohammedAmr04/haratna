@@ -15,6 +15,7 @@ type AdminMetrics = {
     verifiedEmailRate: number;
     unlockState: "unconfigured" | "scheduled" | "open";
     unlockAt: string | null;
+    eidUnlockAt: string | null;
   };
   series: { streets: DailyMetric[]; decorations: DailyMetric[] };
 };
@@ -36,6 +37,7 @@ export function AdminDashboard() {
   const [days, setDays] = useState<Days>(30);
   const [metrics, setMetrics] = useState<AdminMetrics | null>(null);
   const [unlockDate, setUnlockDate] = useState("");
+  const [eidDate, setEidDate] = useState("");
   const [unlockSaving, setUnlockSaving] = useState(false);
   const [metricsLoading, setMetricsLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -56,6 +58,7 @@ export function AdminDashboard() {
       if (!payload.data) throw new Error("Metrics unavailable");
       setMetrics(payload.data);
       setUnlockDate(payload.data.totals.unlockAt ? cairoDateInput(payload.data.totals.unlockAt) : "");
+      setEidDate(payload.data.totals.eidUnlockAt ? cairoDateInput(payload.data.totals.eidUnlockAt) : "");
       setDays(period);
       return true;
     } catch {
@@ -213,7 +216,8 @@ export function AdminDashboard() {
     try {
       const response = await fetch("/api/admin/unlock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ date: unlockDate }) });
       if (!response.ok) {
-        setMessage(t(response.status === 409 ? "admin-unlock-already-open" : "admin-unlock-save-failed"));
+        const payload = await response.json().catch(() => null) as ApiFailure | null;
+        setMessage(t(response.status === 409 ? payload?.error?.code === "EID_SCHEDULE_REQUIRED" ? "admin-eid-first" : "admin-unlock-already-open" : "admin-unlock-save-failed"));
         return;
       }
       setMessage(t("admin-unlock-saved"));
@@ -223,6 +227,23 @@ export function AdminDashboard() {
     } finally {
       setUnlockSaving(false);
     }
+  };
+
+  const saveEidDate = async () => {
+    if (!eidDate || unlockSaving || metrics?.totals.eidUnlockAt && new Date(metrics.totals.eidUnlockAt) <= new Date()) return;
+    setUnlockSaving(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/admin/eid-unlock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ date: eidDate }) });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null) as ApiFailure | null;
+        setMessage(t(response.status === 409 ? payload?.error?.code === "DATE_ORDER" ? "admin-eid-after-ramadan" : "admin-eid-already-open" : "admin-eid-save-failed"));
+        return;
+      }
+      setMessage(t("admin-eid-saved"));
+      await loadMetrics(days);
+    } catch { setMessage(t("admin-eid-save-failed")); }
+    finally { setUnlockSaving(false); }
   };
 
   const number = new Intl.NumberFormat(locale);
@@ -308,6 +329,12 @@ export function AdminDashboard() {
         <input id="admin-unlock-date" type="date" value={unlockDate} onChange={(event) => setUnlockDate(event.target.value)} disabled={metricsLoading || unlockSaving || metrics?.totals.unlockState === "open"} />
         <button className="primary-button" type="button" onClick={() => void saveUnlockDate()} disabled={!unlockDate || metricsLoading || unlockSaving || metrics?.totals.unlockState === "open"}>{unlockSaving ? t("sending-cf7655") : t("admin-unlock-save")}</button>
         <small>{t("admin-unlock-timezone-help")}</small>
+      </article>
+      <article className="admin-metric-card admin-unlock-card"><span>{t("admin-eid-unlock")}</span><strong className="admin-unlock-value">{metricsLoading ? "—" : metrics?.totals.eidUnlockAt ? t("admin-eid-date", { date: new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "Africa/Cairo" }).format(new Date(metrics.totals.eidUnlockAt)) }) : t("admin-eid-not-configured")}</strong>
+        <label htmlFor="admin-eid-date">{t("admin-eid-date-label")}</label>
+        <input id="admin-eid-date" type="date" value={eidDate} onChange={(event) => setEidDate(event.target.value)} disabled={metricsLoading || unlockSaving || Boolean(metrics?.totals.eidUnlockAt && new Date(metrics.totals.eidUnlockAt) <= new Date())} />
+        <button className="primary-button" type="button" onClick={() => void saveEidDate()} disabled={!eidDate || metricsLoading || unlockSaving || Boolean(metrics?.totals.eidUnlockAt && new Date(metrics.totals.eidUnlockAt) <= new Date())}>{unlockSaving ? t("sending-cf7655") : t("admin-eid-save")}</button>
+        <small>{t("admin-eid-help")}</small>
       </article>
     </div>
     <section className="admin-activity-section" aria-labelledby="admin-activity-title">

@@ -13,6 +13,7 @@ export type AdminMetrics = {
     verifiedEmailRate: number;
     unlockState: "unconfigured" | "scheduled" | "open";
     unlockAt: Date | null;
+    eidUnlockAt: Date | null;
   };
   series: { streets: DailyMetric[]; decorations: DailyMetric[] };
 };
@@ -70,7 +71,7 @@ export async function getAdminMetrics(days: AdminAnalyticsDays): Promise<AdminMe
       tx.decoration.count(),
       tx.street.count({ where: { email: { not: null } } }),
       tx.street.count({ where: { email: { not: null }, emailVerifiedAt: { not: null } } }),
-      tx.productConfig.findUnique({ where: { id: "ramadan-default" }, select: { unlockAt: true } }),
+      tx.productConfig.findUnique({ where: { id: "ramadan-default" }, select: { unlockAt: true, eidUnlockAt: true } }),
       dailySeries(tx, "Street", days),
       dailySeries(tx, "Decoration", days),
     ]);
@@ -87,6 +88,7 @@ export async function getAdminMetrics(days: AdminAnalyticsDays): Promise<AdminMe
       verifiedEmailRate: emailAddresses === 0 ? 0 : Math.round((verifiedEmailAddresses / emailAddresses) * 1000) / 10,
       unlockState: unlockAt === null ? "unconfigured" : unlockAt.getTime() <= Date.now() ? "open" : "scheduled",
       unlockAt,
+      eidUnlockAt: productConfig?.eidUnlockAt ?? null,
     },
     series: { streets: streetsByDay, decorations: decorationsByDay },
   };

@@ -47,6 +47,7 @@ export async function getOwnerStreetSummary(streetId: string): Promise<{
   decorationCount: number;
   decorations: OwnerDecorationPreview[];
   unlockAt: Date | null;
+  eidUnlockAt: Date | null;
   serverNow: Date;
   emailVerified: boolean;
   hasEmail: boolean;
@@ -65,7 +66,7 @@ export async function getOwnerStreetSummary(streetId: string): Promise<{
         },
       },
     }),
-    getPrisma().productConfig.findUnique({ where: { id: "ramadan-default" }, select: { unlockAt: true } }),
+    getPrisma().productConfig.findUnique({ where: { id: "ramadan-default" }, select: { unlockAt: true, eidUnlockAt: true } }),
   ]);
   const serverNow = new Date();
   const unlockAt = productConfig?.unlockAt ?? null;
@@ -75,6 +76,7 @@ export async function getOwnerStreetSummary(streetId: string): Promise<{
     decorationCount: street.decorations.length,
     decorations: street.decorations,
     unlockAt,
+    eidUnlockAt: productConfig?.eidUnlockAt ?? null,
     serverNow,
     emailVerified: Boolean(street.emailVerifiedAt),
     hasEmail: Boolean(street.email),

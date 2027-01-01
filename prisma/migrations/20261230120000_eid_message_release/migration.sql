@@ -1,0 +1,2 @@
+ALTER TABLE "ProductConfig" ADD COLUMN "eidUnlockAt" TIMESTAMPTZ(3);
+ALTER TABLE "Decoration" ADD COLUMN "releaseAt" TIMESTAMPTZ(3);
