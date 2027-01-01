@@ -156,13 +156,28 @@ function EgyptianHouse({ position, rotation = 0, width, height, depth, color, va
 
 function CrescentShape({ color = "#ebbc67" }: { color?: string }) {
   const geometry = useMemo(() => {
+    const outerRadius = 0.34;
+    const innerRadius = 0.3;
+    const innerOffset = 0.19;
+    const tipX = (outerRadius ** 2 - innerRadius ** 2 + innerOffset ** 2) / (2 * innerOffset);
+    const tipY = Math.sqrt(outerRadius ** 2 - tipX ** 2);
+    const outerAngle = Math.atan2(tipY, tipX);
+    const innerAngle = Math.atan2(tipY, tipX - innerOffset);
     const shape = new THREE.Shape();
-    shape.moveTo(0.18, -0.36);
-    shape.bezierCurveTo(-0.3, -0.32, -0.46, 0.17, 0.17, 0.36);
-    shape.bezierCurveTo(0.015, 0.16, 0.015, -0.16, 0.18, -0.36);
-    return new THREE.ExtrudeGeometry(shape, { depth: 0.09, bevelEnabled: true, bevelSegments: 1, steps: 1, bevelSize: 0.018, bevelThickness: 0.018, curveSegments: 16 });
+    shape.moveTo(tipX, tipY);
+    for (let index = 1; index <= 32; index += 1) {
+      const angle = outerAngle + (index / 32) * (2 * Math.PI - 2 * outerAngle);
+      shape.lineTo(outerRadius * Math.cos(angle), outerRadius * Math.sin(angle));
+    }
+    for (let index = 1; index <= 24; index += 1) {
+      const angle = -innerAngle - (index / 24) * (2 * Math.PI - 2 * innerAngle);
+      shape.lineTo(innerOffset + innerRadius * Math.cos(angle), innerRadius * Math.sin(angle));
+    }
+    shape.closePath();
+    return new THREE.ExtrudeGeometry(shape, { depth: 0.055, bevelEnabled: true, bevelSegments: 1, steps: 1, bevelSize: 0.012, bevelThickness: 0.012 });
   }, []);
-  return <mesh geometry={geometry} rotation={[0, 0, -0.54]} castShadow><meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.2} roughness={0.55} side={THREE.DoubleSide} /></mesh>;
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return <mesh geometry={geometry} rotation={[0, 0, -0.22]} castShadow><meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.06} roughness={0.78} side={THREE.DoubleSide} /></mesh>;
 }
 
 function StarShape({ color = "#f2c76f" }: { color?: string }) {
