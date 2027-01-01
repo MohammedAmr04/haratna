@@ -157,10 +157,9 @@ function EgyptianHouse({ position, rotation = 0, width, height, depth, color, va
 function CrescentShape({ color = "#ebbc67" }: { color?: string }) {
   const geometry = useMemo(() => {
     const shape = new THREE.Shape();
-    shape.absarc(0, 0, 0.28, -Math.PI / 2, Math.PI * 1.5, false);
-    const cutout = new THREE.Path();
-    cutout.absarc(0.14, 0.08, 0.23, -Math.PI / 2, Math.PI * 1.5, true);
-    shape.holes.push(cutout);
+    shape.moveTo(0.13, -0.3);
+    shape.bezierCurveTo(-0.32, -0.25, -0.34, 0.25, 0.13, 0.3);
+    shape.bezierCurveTo(-0.055, 0.14, -0.055, -0.14, 0.13, -0.3);
     return new THREE.ExtrudeGeometry(shape, { depth: 0.07, bevelEnabled: true, bevelSegments: 1, steps: 1, bevelSize: 0.025, bevelThickness: 0.025, curveSegments: 12 });
   }, []);
   return <mesh geometry={geometry} rotation={[0, 0, -0.4]}><meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.13} roughness={0.55} /></mesh>;
@@ -400,8 +399,8 @@ function Diorama({ onSelect, onHover, hoveredSlot, ornamentNames, onPointer, ful
     <EgyptianHouse position={[0, 0, -0.96]} width={1.42} height={2.75} depth={1.08} color={houseColors[1]} variant={1} facadeStyle={customization.facadeStyle} />
     <EgyptianHouse position={[1.55, 0, -0.71]} width={1.35} height={2.35} depth={1.08} color={houseColors[2]} variant={2} facadeStyle={customization.facadeStyle} />
     <StreetDecor onSelect={onSelect} onHover={onHover} hoveredSlot={hoveredSlot} ornamentNames={ornamentNames} onPointer={onPointer} fullCapacity={fullCapacity} ornaments={ornaments} />
-    <mesh position={[0, 0.38, 0.25]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.54, 32]} /><meshStandardMaterial color="#bda080" roughness={1} /></mesh>
-    <mesh position={[0, 0.405, 0.2]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.49, 0.52, 32]} /><meshStandardMaterial color="#94785f" roughness={1} /></mesh>
+    <mesh position={[0, 0.085, -0.02]} castShadow receiveShadow><boxGeometry args={[0.84, 0.08, 0.5]} /><meshStandardMaterial color="#bda080" roughness={0.96} flatShading /></mesh>
+    <mesh position={[0, 0.128, -0.02]} receiveShadow><boxGeometry args={[0.8, 0.012, 0.46]} /><meshStandardMaterial color="#d3b48e" roughness={0.95} /></mesh>
     {customization.characterPreset !== "none" && <RamadanCharacter preset={customization.characterPreset} outfitColor={customization.characterColor} />}
   </group>;
 }
