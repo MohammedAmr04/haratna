@@ -157,12 +157,12 @@ function EgyptianHouse({ position, rotation = 0, width, height, depth, color, va
 function CrescentShape({ color = "#ebbc67" }: { color?: string }) {
   const geometry = useMemo(() => {
     const shape = new THREE.Shape();
-    shape.moveTo(0.13, -0.3);
-    shape.bezierCurveTo(-0.32, -0.25, -0.34, 0.25, 0.13, 0.3);
-    shape.bezierCurveTo(-0.055, 0.14, -0.055, -0.14, 0.13, -0.3);
-    return new THREE.ExtrudeGeometry(shape, { depth: 0.07, bevelEnabled: true, bevelSegments: 1, steps: 1, bevelSize: 0.025, bevelThickness: 0.025, curveSegments: 12 });
+    shape.moveTo(0.18, -0.36);
+    shape.bezierCurveTo(-0.3, -0.32, -0.46, 0.17, 0.17, 0.36);
+    shape.bezierCurveTo(0.015, 0.16, 0.015, -0.16, 0.18, -0.36);
+    return new THREE.ExtrudeGeometry(shape, { depth: 0.09, bevelEnabled: true, bevelSegments: 1, steps: 1, bevelSize: 0.018, bevelThickness: 0.018, curveSegments: 16 });
   }, []);
-  return <mesh geometry={geometry} rotation={[0, 0, -0.4]}><meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.13} roughness={0.55} /></mesh>;
+  return <mesh geometry={geometry} rotation={[0, 0, -0.54]} castShadow><meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.2} roughness={0.55} side={THREE.DoubleSide} /></mesh>;
 }
 
 function StarShape({ color = "#f2c76f" }: { color?: string }) {
