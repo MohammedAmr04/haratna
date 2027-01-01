@@ -9,12 +9,12 @@ const colorByName: Record<string, string> = {
 };
 
 const scaleByType: Record<OrnamentType, number> = {
-  lantern: 0.9,
-  crescent: 0.72,
-  star: 0.9,
-  bunting: 0.9,
-  heart: 0.72,
-  drum: 0.88,
+  lantern: 1.02,
+  crescent: 0.88,
+  star: 1.02,
+  bunting: 1.02,
+  heart: 0.88,
+  drum: 1,
 };
 
 export function ornamentColor(value: string): string {
