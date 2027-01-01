@@ -87,6 +87,44 @@ function Balcony({ x, y, z, width }: { x: number; y: number; z: number; width: n
   );
 }
 
+function makeArchedDoorShape(width: number, height: number, spring: number, offsetY = 0) {
+  const shape = new THREE.Shape();
+  shape.moveTo(-width / 2, offsetY);
+  shape.lineTo(-width / 2, spring + offsetY);
+  shape.bezierCurveTo(-width / 2, height * 0.88 + offsetY, -width * 0.28, height + offsetY, 0, height + offsetY);
+  shape.bezierCurveTo(width * 0.28, height + offsetY, width / 2, height * 0.88 + offsetY, width / 2, spring + offsetY);
+  shape.lineTo(width / 2, offsetY);
+  shape.closePath();
+  return shape;
+}
+
+function Doorway({ position, z }: { position: [number, number, number]; z: number }) {
+  const frameGeometry = useMemo(() => {
+    const frame = makeArchedDoorShape(0.48, 0.86, 0.59);
+    const opening = makeArchedDoorShape(0.37, 0.75, 0.52, 0.055);
+    frame.holes.push(opening);
+    return new THREE.ExtrudeGeometry(frame, { depth: 0.075, bevelEnabled: true, bevelSegments: 1, bevelSize: 0.012, bevelThickness: 0.012, curveSegments: 8 });
+  }, []);
+  const leafGeometry = useMemo(() => new THREE.ExtrudeGeometry(makeArchedDoorShape(0.35, 0.72, 0.5), { depth: 0.035, bevelEnabled: true, bevelSegments: 1, bevelSize: 0.008, bevelThickness: 0.008, curveSegments: 8 }), []);
+  useEffect(() => () => { frameGeometry.dispose(); leafGeometry.dispose(); }, [frameGeometry, leafGeometry]);
+
+  return <group position={position}>
+    <mesh geometry={frameGeometry} position={[0, 0, z]} castShadow receiveShadow>
+      <meshStandardMaterial color="#d4a878" roughness={0.91} />
+    </mesh>
+    <mesh geometry={leafGeometry} position={[0, 0.07, z + 0.035]} castShadow>
+      <meshStandardMaterial color="#714332" roughness={0.84} />
+    </mesh>
+    {[ -0.075, 0.075 ].map((x) => <mesh key={x} position={[x, 0.34, z + 0.08]}>
+      <boxGeometry args={[0.012, 0.48, 0.012]} />
+      <meshStandardMaterial color="#9b6548" roughness={0.86} />
+    </mesh>)}
+    <mesh position={[0, 0.27, z + 0.082]}><boxGeometry args={[0.28, 0.018, 0.012]} /><meshStandardMaterial color="#9b6548" roughness={0.86} /></mesh>
+    <mesh position={[0.105, 0.33, z + 0.092]} castShadow><sphereGeometry args={[0.025, 8, 6]} /><meshStandardMaterial color="#e8bd6d" metalness={0.28} roughness={0.48} /></mesh>
+    <mesh position={[0, 0.035, z + 0.065]} receiveShadow><boxGeometry args={[0.53, 0.075, 0.19]} /><meshStandardMaterial color="#d9b78d" roughness={0.9} /></mesh>
+  </group>;
+}
+
 function EgyptianHouse({ position, rotation = 0, width, height, depth, color, variant = 0, facadeStyle }: {
   position: [number, number, number]; rotation?: number; width: number; height: number; depth: number; color: string; variant?: number; facadeStyle: StreetCustomization["facadeStyle"];
 }) {
@@ -110,8 +148,7 @@ function EgyptianHouse({ position, rotation = 0, width, height, depth, color, va
       <mesh position={[0, height + 0.24, 0]}><boxGeometry args={[width * 0.8, 0.08, depth * 0.8]} /><meshStandardMaterial color="#9d6c51" roughness={0.92} /></mesh>
       {variant === 1 && <mesh position={[width * 0.26, height + 0.48, 0]}><cylinderGeometry args={[0.2, 0.25, 0.45, 7]} /><meshStandardMaterial color="#b27755" roughness={0.92} /></mesh>}
       {facadeStyle === "rooftops" && <mesh position={[0, height + 0.34, 0]}><boxGeometry args={[width * 0.55, 0.22, depth * 0.55]} /><meshStandardMaterial color="#bb8b65" roughness={0.94} /></mesh>}
-      <mesh position={[-width * 0.28, 0.43, depth / 2 + 0.04]}><boxGeometry args={[0.31, 0.72, 0.11]} /><meshStandardMaterial color="#81513f" roughness={0.92} /></mesh>
-      <mesh position={[-width * 0.28, 0.63, depth / 2 + 0.104]}><circleGeometry args={[0.15, 10, 0, Math.PI]} /><meshStandardMaterial color="#81513f" roughness={0.92} /></mesh>
+      <Doorway position={[0, 0, 0]} z={depth / 2 + 0.045} />
       {Array.from({ length: facadeStyle === "mashrabiya" ? 8 : 5 }, (_, i) => <mesh key={i} position={[-width / 2 + 0.15 + i * ((width - 0.3) / (facadeStyle === "mashrabiya" ? 7 : 4)), height - 0.08, depth / 2 + 0.105]}><boxGeometry args={[facadeStyle === "mashrabiya" ? 0.03 : 0.045, 0.32, 0.045]} /><meshStandardMaterial color="#bd895e" roughness={0.9} /></mesh>)}
     </group>
   );
@@ -148,6 +185,7 @@ function StarShape({ color = "#f2c76f" }: { color?: string }) {
 function Lantern({ color = "#d89b4c" }: { color?: string }) {
   return <group>
     <mesh position={[0, 0, 0]}><cylinderGeometry args={[0.095, 0.095, 0.19, 6]} /><meshStandardMaterial color={color} metalness={0.18} roughness={0.52} emissive={color} emissiveIntensity={0.12} /></mesh>
+    {[-0.045, 0.045].map((x) => <mesh key={x} position={[x, 0, 0]}><boxGeometry args={[0.014, 0.17, 0.105]} /><meshStandardMaterial color="#f2d49a" metalness={0.12} roughness={0.55} /></mesh>)}
     <mesh position={[0, 0.13, 0]}><coneGeometry args={[0.09, 0.08, 6]} /><meshStandardMaterial color="#e9ba65" roughness={0.6} /></mesh>
     <mesh position={[0, -0.13, 0]} rotation={[Math.PI, 0, 0]}><coneGeometry args={[0.09, 0.08, 6]} /><meshStandardMaterial color="#e9ba65" roughness={0.6} /></mesh>
     <mesh position={[0, 0.22, 0]}><torusGeometry args={[0.048, 0.012, 5, 10, Math.PI]} /><meshStandardMaterial color="#e9ba65" roughness={0.6} /></mesh>
@@ -168,6 +206,7 @@ function Heart({ color = "#cc7162" }: { color?: string }) {
 function Drum({ color = "#477f77" }: { color?: string }) {
   return <group rotation={[0, 0, Math.PI / 2]}>
     <mesh><cylinderGeometry args={[0.11, 0.1, 0.25, 8]} /><meshStandardMaterial color={color} roughness={0.74} /></mesh>
+    <mesh><cylinderGeometry args={[0.112, 0.102, 0.12, 8]} /><meshStandardMaterial color="#dfb86c" roughness={0.72} /></mesh>
     <mesh position={[0, -0.13, 0]}><cylinderGeometry args={[0.105, 0.105, 0.025, 8]} /><meshStandardMaterial color="#ebd3a5" roughness={0.75} /></mesh>
     <mesh position={[0, 0.13, 0]}><cylinderGeometry args={[0.105, 0.105, 0.025, 8]} /><meshStandardMaterial color="#ebd3a5" roughness={0.75} /></mesh>
   </group>;
@@ -183,6 +222,7 @@ function Ornament({ type, color, onClick, onPointer, onHoverChange, highlight = 
   const scale = ornamentScale(type) * (hovered ? 1.08 : 1);
   return <group scale={scale} onClick={onClick} onPointerOver={(event) => { setHovered(true); onHoverChange?.(true); onPointer(event); }} onPointerOut={(event) => { setHovered(false); onHoverChange?.(false); onPointer(event); }}>
     {highlight && <mesh position={[0, -0.02, -0.015]}><torusGeometry args={[0.19, 0.018, 5, 16]} /><meshBasicMaterial color={displayColor} transparent opacity={0.82} /></mesh>}
+    <mesh position={[0, -0.015, -0.045]}><torusGeometry args={[0.205, 0.012, 5, 18]} /><meshBasicMaterial color="#f5e5c8" transparent opacity={0.72} /></mesh>
     <mesh position={[0, 0.12, 0]}><cylinderGeometry args={[0.013, 0.013, 0.22, 5]} /><meshStandardMaterial color="#83654b" roughness={0.95} /></mesh>
     <group position={[0, -0.015, 0]}>
       {type === "lantern" && <Lantern color={displayColor} />}
@@ -256,7 +296,7 @@ function CompactOrnaments({ type, items, onSelect, onHover, onPointer }: { type:
     if (!mesh.current) return;
     const matrix = new THREE.Matrix4();
     const position = new THREE.Vector3();
-    const scale = new THREE.Vector3(0.78, 0.78, 0.78);
+    const scale = new THREE.Vector3(0.96, 0.96, 0.96);
     const rotation = new THREE.Quaternion();
     if (type === "drum") rotation.setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2);
     for (let index = 0; index < items.length; index += 1) {
