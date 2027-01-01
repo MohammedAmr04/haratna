@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import type { PublicDecoration } from "@/lib/demo/public-street";
 import type { StreetCustomization } from "@/lib/scene/customization";
 import { defaultStreetCustomization } from "@/lib/scene/customization";
-import { decorationCapacity } from "@/lib/scene/slots";
+import { decorationCapacity, sceneSlots } from "@/lib/scene/slots";
 import { SiteHeader } from "@/components/product/SiteHeader";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -25,6 +25,23 @@ const ornamentChoices = [
   { label: "طبلة", enLabel: "Drum", mark: "◉", className: "drum", slot: "v1-rope-a-10" },
   { label: "زينة", enLabel: "Bunting", mark: "⚑", className: "bunting", slot: "v1-rope-a-12" },
 ];
+
+const sampleMessageTitles = [
+  "sample-message-title-1",
+  "sample-message-title-2",
+  "sample-message-title-3",
+  "sample-message-title-4",
+  "sample-message-title-5",
+  "sample-message-title-6",
+] as const;
+const sampleMessageBodies = [
+  "sample-message-body-1",
+  "sample-message-body-2",
+  "sample-message-body-3",
+  "sample-message-body-4",
+  "sample-message-body-5",
+  "sample-message-body-6",
+] as const;
 
 export type SceneExperienceMode = "showcase" | "guest" | "owner";
 
@@ -53,6 +70,7 @@ export default function SceneExperience({
   const t = useTranslations("copy");
   const en = locale === "en";
   const [messageOpen, setMessageOpen] = useState(false);
+  const [sampleMessageIndex, setSampleMessageIndex] = useState(0);
   const [webglAvailable, setWebglAvailable] = useState<boolean | null>(null);
   const [retryKey, setRetryKey] = useState(0);
   const [fullCapacity, setFullCapacity] = useState(false);
@@ -75,7 +93,11 @@ export default function SceneExperience({
   };
 
   const selectOrnament = (slotId: string) => {
-    if (mode === "showcase") setMessageOpen(true);
+    if (mode === "showcase") {
+      const index = sceneSlots.findIndex((slot) => slot.id === slotId);
+      if (index >= 0) setSampleMessageIndex(index % sampleMessageBodies.length);
+      setMessageOpen(true);
+    }
     else onDecorationSelect?.(slotId);
   };
 
@@ -154,8 +176,8 @@ export default function SceneExperience({
           <section className="message-dialog" role="dialog" aria-modal="true" aria-labelledby="message-title" aria-describedby="message-body">
             <button className="dialog-close" ref={closeRef} onClick={closeMessage} aria-label={t("close-message-67a95a")}>×</button>
             <p className="dialog-kicker">{t("sample-message-25ca5e")}</p>
-            <h2 id="message-title">{t("ramadan-mubarak-amina-c418ef")}</h2>
-            <p id="message-body">{t("wishing-you-bright-joyful-days-and-a-s-ff0203")}</p>
+            <h2 id="message-title">{t(sampleMessageTitles[sampleMessageIndex])}</h2>
+            <p id="message-body">{t(sampleMessageBodies[sampleMessageIndex])}</p>
             <span className="message-signature">{t("your-neighbor-ce6d55")}</span>
             <button className="dialog-done" onClick={closeMessage}>{t("thank-you-6b50e3")}</button>
           </section>
