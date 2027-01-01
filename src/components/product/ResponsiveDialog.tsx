@@ -3,6 +3,10 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
+let openDialogCount = 0;
+let previousBodyOverflow = "";
+let previousRootOverflow = "";
+
 export function ResponsiveDialog({
   title,
   description,
@@ -29,6 +33,13 @@ export function ResponsiveDialog({
 
   useEffect(() => {
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (openDialogCount === 0) {
+      previousBodyOverflow = document.body.style.overflow;
+      previousRootOverflow = document.documentElement.style.overflow;
+    }
+    openDialogCount += 1;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
     closeRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onCloseRef.current();
@@ -48,6 +59,11 @@ export function ResponsiveDialog({
     window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
+      openDialogCount = Math.max(0, openDialogCount - 1);
+      if (openDialogCount === 0) {
+        document.body.style.overflow = previousBodyOverflow;
+        document.documentElement.style.overflow = previousRootOverflow;
+      }
       previousFocus?.focus();
     };
   }, []);
