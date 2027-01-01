@@ -87,13 +87,13 @@ function Balcony({ x, y, z, width }: { x: number; y: number; z: number; width: n
   );
 }
 
-function makeArchedDoorShape(width: number, height: number, spring: number) {
+function makeArchedDoorShape(width: number, height: number, spring: number, offsetY = 0) {
   const shape = new THREE.Shape();
-  shape.moveTo(-width / 2, 0);
-  shape.lineTo(-width / 2, spring);
-  shape.bezierCurveTo(-width / 2, height * 0.88, -width * 0.28, height, 0, height);
-  shape.bezierCurveTo(width * 0.28, height, width / 2, height * 0.88, width / 2, spring);
-  shape.lineTo(width / 2, 0);
+  shape.moveTo(-width / 2, offsetY);
+  shape.lineTo(-width / 2, spring + offsetY);
+  shape.bezierCurveTo(-width / 2, height * 0.88 + offsetY, -width * 0.28, height + offsetY, 0, height + offsetY);
+  shape.bezierCurveTo(width * 0.28, height + offsetY, width / 2, height * 0.88 + offsetY, width / 2, spring + offsetY);
+  shape.lineTo(width / 2, offsetY);
   shape.closePath();
   return shape;
 }
@@ -101,8 +101,7 @@ function makeArchedDoorShape(width: number, height: number, spring: number) {
 function Doorway({ position, z }: { position: [number, number, number]; z: number }) {
   const frameGeometry = useMemo(() => {
     const frame = makeArchedDoorShape(0.48, 0.86, 0.59);
-    const opening = makeArchedDoorShape(0.37, 0.75, 0.52);
-    opening.translate(0, 0.055);
+    const opening = makeArchedDoorShape(0.37, 0.75, 0.52, 0.055);
     frame.holes.push(opening);
     return new THREE.ExtrudeGeometry(frame, { depth: 0.075, bevelEnabled: true, bevelSegments: 1, bevelSize: 0.012, bevelThickness: 0.012, curveSegments: 8 });
   }, []);
