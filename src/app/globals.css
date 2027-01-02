@@ -144,15 +144,20 @@ html[lang="en"] .scene-season { direction: ltr; }
 .admin-dashboard-header { margin-bottom: 25px; display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
 .admin-dashboard-header .eyebrow { margin-bottom: 5px; }
 .admin-logout { min-height: 44px; padding-inline: 14px; border: 1px solid rgba(235,207,163,.2); border-radius: 12px; }
-.admin-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
-.admin-metric-card { min-height: 142px; padding: 18px; display: flex; flex-direction: column; justify-content: center; gap: 8px; border: 1px solid rgba(235,207,163,.13); border-radius: 16px; background: linear-gradient(145deg, rgba(31,45,67,.95), rgba(22,33,51,.97)); }
+.admin-summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.admin-schedule-grid { margin-top: 14px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.admin-metric-card { min-width: 0; min-height: 150px; padding: 20px; display: flex; flex-direction: column; justify-content: center; gap: 9px; border: 1px solid rgba(235,207,163,.13); border-radius: 18px; background: linear-gradient(145deg, rgba(31,45,67,.95), rgba(22,33,51,.97)); box-shadow: 0 12px 30px rgba(4,9,20,.12); }
+.admin-schedule-grid .admin-metric-card { min-height: 190px; justify-content: flex-start; }
 .admin-metric-card > span { color: #c6b99f; font-size: 11px; }
-.admin-metric-card > strong { color: var(--gold); font-size: clamp(24px, 3vw, 34px); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.admin-metric-card > strong { color: var(--gold); font-size: clamp(28px, 3vw, 38px); line-height: 1.2; font-variant-numeric: tabular-nums; }
 .admin-metric-card > small { color: #abb1b7; font-size: 11px; font-variant-numeric: tabular-nums; }
 .admin-metric-card > .admin-unlock-value { color: #f0e1c3; font-size: clamp(13px, 1.5vw, 16px); }
+.admin-schedule-controls { margin-top: auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; align-items: end; gap: 7px 10px; }
+.admin-schedule-controls label { grid-column: 1 / -1; color: #b7b6b2; font-size: 10px; }
 .admin-unlock-card input { min-height: 42px; width: 100%; padding: 0 10px; border: 1px solid rgba(235,207,163,.2); border-radius: 9px; color: var(--cream); background: rgba(10,16,28,.65); font: inherit; font-size: 12px; }
 .admin-unlock-card label, .admin-unlock-card small { color: #b7b6b2; font-size: 10px; }
-.admin-unlock-card .primary-button { min-height: 40px; padding: 0 12px; font-size: 11px; }
+.admin-unlock-card .primary-button { min-height: 42px; padding: 0 16px; font-size: 11px; white-space: nowrap; }
+.admin-unlock-card > small { min-height: 30px; line-height: 1.6; }
 .admin-activity-section { margin-top: 27px; }
 .admin-activity-header { margin-bottom: 13px; display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; }
 .admin-activity-header .eyebrow { margin-bottom: 4px; }
@@ -267,11 +272,16 @@ html:not([lang="en"]) .ornament-picker .form-field textarea::placeholder { direc
 @media (max-width: 370px) { .page-shell { padding-inline: 8px; }.canvas-stage { min-height: 310px; }.scene-topline { padding-inline: 9px; }.scene-season { letter-spacing: 0; } }
 @media (max-width: 760px) {
   .admin-workspace { padding: 20px 0 32px; }
-  .admin-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .admin-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .admin-summary-grid .admin-metric-card:last-child { grid-column: 1 / -1; }
+  .admin-schedule-grid { gap: 10px; }
   .admin-metric-card { min-height: 120px; padding: 13px; }
+  .admin-schedule-grid .admin-metric-card { min-height: 180px; padding: 16px; }
   .admin-chart-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 520px) {
+  .admin-schedule-grid { grid-template-columns: 1fr; }
+  .admin-schedule-grid .admin-metric-card { min-height: 168px; }
   .admin-dashboard-header { align-items: flex-start; gap: 8px; }
   .admin-dashboard-header h1 { font-size: 23px; }
   .admin-dashboard-header .admin-intro { max-width: 250px; font-size: 11px; }
