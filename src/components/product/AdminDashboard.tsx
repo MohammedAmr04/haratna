@@ -324,16 +324,22 @@ export function AdminDashboard() {
       <article className="admin-metric-card"><span>{t("admin-total-streets")}</span><strong>{metricsLoading && !metrics ? "—" : number.format(metrics?.totals.streets ?? 0)}</strong></article>
       <article className="admin-metric-card"><span>{t("admin-total-decorations")}</span><strong>{metricsLoading && !metrics ? "—" : number.format(metrics?.totals.decorations ?? 0)}</strong></article>
       <article className="admin-metric-card"><span>{t("admin-email-verification")}</span><strong>{metricsLoading && !metrics ? "—" : `${percent.format(metrics?.totals.verifiedEmailRate ?? 0)}%`}</strong><small>{number.format(metrics?.totals.verifiedEmailAddresses ?? 0)} / {number.format(metrics?.totals.emailAddresses ?? 0)}</small></article>
+    </div>
+    <div className="admin-schedule-grid" aria-label={t("admin-summary-title")}>
       <article className="admin-metric-card admin-unlock-card"><span>{t("admin-ramadan-unlock")}</span><strong className="admin-unlock-value">{metricsLoading ? "—" : unlockLabel}</strong>
-        <label htmlFor="admin-unlock-date">{t("admin-unlock-date-label")}</label>
-        <input id="admin-unlock-date" type="date" value={unlockDate} onChange={(event) => setUnlockDate(event.target.value)} disabled={metricsLoading || unlockSaving || metrics?.totals.unlockState === "open"} />
-        <button className="primary-button" type="button" onClick={() => void saveUnlockDate()} disabled={!unlockDate || metricsLoading || unlockSaving || metrics?.totals.unlockState === "open"}>{unlockSaving ? t("sending-cf7655") : t("admin-unlock-save")}</button>
+        <div className="admin-schedule-controls">
+          <label htmlFor="admin-unlock-date">{t("admin-unlock-date-label")}</label>
+          <input id="admin-unlock-date" type="date" value={unlockDate} onChange={(event) => setUnlockDate(event.target.value)} disabled={metricsLoading || unlockSaving || metrics?.totals.unlockState === "open"} />
+          <button className="primary-button" type="button" onClick={() => void saveUnlockDate()} disabled={!unlockDate || metricsLoading || unlockSaving || metrics?.totals.unlockState === "open"}>{unlockSaving ? t("sending-cf7655") : t("admin-unlock-save")}</button>
+        </div>
         <small>{t("admin-unlock-timezone-help")}</small>
       </article>
       <article className="admin-metric-card admin-unlock-card"><span>{t("admin-eid-unlock")}</span><strong className="admin-unlock-value">{metricsLoading ? "—" : metrics?.totals.eidUnlockAt ? t("admin-eid-date", { date: new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "Africa/Cairo" }).format(new Date(metrics.totals.eidUnlockAt)) }) : t("admin-eid-not-configured")}</strong>
-        <label htmlFor="admin-eid-date">{t("admin-eid-date-label")}</label>
-        <input id="admin-eid-date" type="date" value={eidDate} onChange={(event) => setEidDate(event.target.value)} disabled={metricsLoading || unlockSaving || Boolean(metrics?.totals.eidUnlockAt && new Date(metrics.totals.eidUnlockAt) <= new Date())} />
-        <button className="primary-button" type="button" onClick={() => void saveEidDate()} disabled={!eidDate || metricsLoading || unlockSaving || Boolean(metrics?.totals.eidUnlockAt && new Date(metrics.totals.eidUnlockAt) <= new Date())}>{unlockSaving ? t("sending-cf7655") : t("admin-eid-save")}</button>
+        <div className="admin-schedule-controls">
+          <label htmlFor="admin-eid-date">{t("admin-eid-date-label")}</label>
+          <input id="admin-eid-date" type="date" value={eidDate} onChange={(event) => setEidDate(event.target.value)} disabled={metricsLoading || unlockSaving || Boolean(metrics?.totals.eidUnlockAt && new Date(metrics.totals.eidUnlockAt) <= new Date())} />
+          <button className="primary-button" type="button" onClick={() => void saveEidDate()} disabled={!eidDate || metricsLoading || unlockSaving || Boolean(metrics?.totals.eidUnlockAt && new Date(metrics.totals.eidUnlockAt) <= new Date())}>{unlockSaving ? t("sending-cf7655") : t("admin-eid-save")}</button>
+        </div>
         <small>{t("admin-eid-help")}</small>
       </article>
     </div>
